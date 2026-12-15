@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         MultipointColor v.1 BETA
 // @namespace    http://tampermonkey.net/
-// @version      1.4.10-beta
-// @description  MultipointColor v.1 BETA — стабильная версия 1.4.10-beta с новогодним режимом (1 декабря — 31 января) и обновлённой праздничной шапкой на логотипе: единый светлый интерфейс для кабинета ПВЗ — приёмка, выдача, ячейки, история, полноэкранная касса, пакеты, база получателей, резервная копия, импорт, перенос данных старого скрипта, синхронизация через Яндекс Диск, обновление с GitHub и адаптация для телефонов (Android и iPhone). Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
+// @version      1.4.15-beta
+// @description  MultipointColor v.1 BETA — стабильная версия 1.4.15-beta с новогодним режимом (1 декабря — 31 января), снегом на кнопках, зимним пейзажем и интерактивным снеговиком: единый светлый интерфейс для кабинета ПВЗ — приёмка, выдача, ячейки, история, полноэкранная касса, пакеты, база получателей, резервная копия, импорт, перенос данных старого скрипта, синхронизация через Яндекс Диск, обновление с GitHub и адаптация для телефонов (Android и iPhone). Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
 // @downloadURL  https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @updateURL    https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @match        https://operator.multi-point.org/*
@@ -164,7 +164,7 @@
                 return String(GM_info.script.version);
             }
         } catch (e) { /* вне Tampermonkey используем значение ниже */ }
-        return '1.4.10-beta';
+        return '1.4.15-beta';
     })();
     const IS_TEST_BUILD = /-testing$/i.test(SCRIPT_VERSION);
     const UPDATE_FILE_NAME = IS_TEST_BUILD ? 'MultipointColor-testing.user.js' : 'MultipointColor.user.js';
@@ -181,6 +181,17 @@
         return UPDATE_FALLBACK_URL;
     })();
     const SCRIPT_CHANGELOG = [
+        {
+            version: '1.4.15-beta',
+            date: '15.12.2026',
+            title: 'Снег на кнопках и живой снеговик',
+            items: [
+                'Снеговик в зимнем пейзаже стал интерактивным: по клику на него голова подпрыгивает и слегка покачивается, а вокруг взлетают снежинки.',
+                'На основные кнопки добавлены снежные шапки: «Скачать АПП и принять» в приёмке, «Провести» в одиночной выдаче, «Провести все» в корзине и «Присвоить» в списке выдачи.',
+                'Снег на кнопках — чисто декоративный слой: он не перехватывает нажатия и автоматически исчезает после 31 января.',
+                'Версия 1.4.15-beta — стабильная (последнее число кратно 5); новогодний режим по-прежнему включается с 1 декабря по 31 января.'
+            ]
+        },
         {
             version: '1.4.10-beta',
             date: '15.12.2026',
@@ -2644,23 +2655,71 @@
                 pointer-events: none; z-index: 2;
             }
             html.mp-newyear body.mp-custom-chrome {
+                isolation: isolate;
                 background:
-                    var(--mp-ny-landscape, none) right -10px bottom 0 / min(38vw, 560px) auto no-repeat,
                     var(--mp-ny-hills, none) center bottom / 100% 150px no-repeat,
                     radial-gradient(900px 420px at 8% -8%, rgba(99, 102, 241, .11), transparent 60%),
                     radial-gradient(760px 380px at 100% 0%, rgba(14, 165, 233, .08), transparent 58%),
                     var(--mpc-bg) !important;
                 background-attachment: fixed !important;
             }
+            #mp-ny-scene,
+            #mp-ny-snowman-layer {
+                position: fixed; right: -10px; bottom: 0; width: min(38vw, 560px);
+                line-height: 0; pointer-events: none; z-index: -1; display: none;
+            }
+            html.mp-newyear #mp-ny-scene,
+            html.mp-newyear #mp-ny-snowman-layer { display: block; }
+            #mp-ny-scene > svg,
+            #mp-ny-snowman-layer > svg { display: block; width: 100%; height: auto; overflow: visible; pointer-events: none; }
+            #mp-ny-snowman { pointer-events: none; outline: none; -webkit-tap-highlight-color: transparent; }
+            #mp-ny-snowman:focus-visible { filter: drop-shadow(0 0 4px rgba(91, 91, 214, .7)); }
+            @media (min-width: 1211px) {
+                #mp-ny-snowman-layer { z-index: 5; }
+                #mp-ny-snowman { pointer-events: auto; cursor: pointer; }
+            }
+            #mp-ny-snowman-head { transform-box: fill-box; transform-origin: 50% 100%; will-change: transform; }
+            #mp-ny-snowman.mp-ny-jumping #mp-ny-snowman-head { animation: mp-ny-head-jump .72s cubic-bezier(.28, .84, .42, 1) both; }
+            @keyframes mp-ny-head-jump {
+                0% { transform: translateY(0) rotate(0deg); }
+                16% { transform: translateY(-24px) rotate(-7deg); }
+                34% { transform: translateY(-12px) rotate(6deg); }
+                52% { transform: translateY(-18px) rotate(-4deg); }
+                70% { transform: translateY(-7px) rotate(2deg); }
+                86% { transform: translateY(-2px) rotate(-1deg); }
+                100% { transform: translateY(0) rotate(0deg); }
+            }
+            html.mp-newyear #mp-accept-do,
+            html.mp-newyear #mp-op-execute-btn,
+            html.mp-newyear .mp-cart-exec-all,
+            html.mp-newyear .mp-issue-assign-btn { position: relative; overflow: visible; }
+            html.mp-newyear #mp-accept-do::before,
+            html.mp-newyear #mp-op-execute-btn::before,
+            html.mp-newyear .mp-cart-exec-all::before,
+            html.mp-newyear .mp-issue-assign-btn::before {
+                content: ''; position: absolute; top: -7px; left: 12%; width: 76%; height: 12px;
+                pointer-events: none; z-index: 3; opacity: .97; border-radius: 10px;
+                background:
+                    radial-gradient(circle at 8% 78%, #ffffff 0 4.5px, transparent 5px),
+                    radial-gradient(circle at 24% 48%, #ffffff 0 5.5px, transparent 6px),
+                    radial-gradient(circle at 42% 72%, #ffffff 0 6.5px, transparent 7px),
+                    radial-gradient(circle at 60% 44%, #ffffff 0 5px, transparent 5.5px),
+                    radial-gradient(circle at 78% 70%, #ffffff 0 6px, transparent 6.5px),
+                    radial-gradient(circle at 93% 82%, #ffffff 0 4px, transparent 4.5px),
+                    linear-gradient(180deg, rgba(255, 255, 255, 0) 0 50%, #ffffff 50% 100%);
+                filter: drop-shadow(0 1px 2px rgba(79, 70, 229, .22));
+            }
+            html.mp-newyear .mp-issue-assign-btn::before { top: -6px; left: 10%; width: 80%; height: 10px; }
             @media (max-width: 960px) {
                 html.mp-newyear body.mp-custom-chrome {
                     background:
-                        var(--mp-ny-landscape, none) right -80px bottom 0 / 360px auto no-repeat,
                         var(--mp-ny-hills, none) center bottom / 100% 110px no-repeat,
                         radial-gradient(900px 420px at 8% -8%, rgba(99, 102, 241, .11), transparent 60%),
                         var(--mpc-bg) !important;
                     background-attachment: fixed !important;
                 }
+                #mp-ny-scene,
+                #mp-ny-snowman-layer { right: -80px; width: 360px; }
             }
             @media (max-width: 640px) {
                 #mp-ny-banner { padding: 10px 12px; font-size: 12.5px; gap: 5px; margin-bottom: 10px; }
@@ -2670,6 +2729,7 @@
             }
             @media (prefers-reduced-motion: reduce) {
                 #mp-ny-banner { transition: none; }
+                #mp-ny-snowman.mp-ny-jumping #mp-ny-snowman-head { animation-duration: .01s; }
             }
 `;
         (document.head || document.documentElement).appendChild(st);
@@ -11785,13 +11845,15 @@
     <path d="M32 6 L45 32 L37 29 L32 35 L26 29 L19 32 Z" fill="#ffffff" opacity=".9"/>
     <path d="M32 42 L52 79 L42 75 L33 84 L24 76 L14 79 Z" fill="#ffffff" opacity=".8"/>
   </g>
-  <g>
+  <path d="M0 502 C136 474 252 492 372 512 C486 530 566 502 620 486 L620 560 L0 560 Z" fill="#f8fcff" opacity=".97"/>
+</svg>`;
+    const NEW_YEAR_SNOWMAN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 560">
+  <g id="mp-ny-snowman" class="mp-ny-snowman" tabindex="0" role="button" aria-label="Снеговик — нажми, чтобы он подпрыгнул">
     <ellipse cx="438" cy="506" rx="64" ry="11" fill="#9fb9da" opacity=".32"/>
     <path d="M404 382 L366 356 M366 356 L351 365 M366 356 L358 339" stroke="#7b5b45" stroke-width="5" stroke-linecap="round" fill="none"/>
     <path d="M472 382 L512 354 M512 354 L526 364 M512 354 L519 337" stroke="#7b5b45" stroke-width="5" stroke-linecap="round" fill="none"/>
     <circle cx="438" cy="454" r="52" fill="#ffffff" stroke="#c9d8ec" stroke-width="2"/>
     <circle cx="438" cy="383" r="38" fill="#ffffff" stroke="#c9d8ec" stroke-width="2"/>
-    <circle cx="438" cy="325" r="27" fill="#ffffff" stroke="#c9d8ec" stroke-width="2"/>
     <path d="M392 464 C404 492 438 502 476 490" fill="none" stroke="#dbe7f5" stroke-width="5" stroke-linecap="round" opacity=".7"/>
     <path d="M408 352 C424 366 452 367 468 351 L470 365 C452 381 424 381 405 366 Z" fill="#dc2626"/>
     <path d="M457 366 L470 367 L467 402 L454 398 Z" fill="#b91c1c"/>
@@ -11800,18 +11862,20 @@
     <circle cx="438" cy="393" r="4" fill="#334155"/>
     <circle cx="438" cy="443" r="5" fill="#334155"/>
     <circle cx="438" cy="467" r="5" fill="#334155"/>
-    <circle cx="427" cy="320" r="3.4" fill="#273449"/>
-    <circle cx="449" cy="320" r="3.4" fill="#273449"/>
-    <path d="M438 325 L458 331 L438 334 Z" fill="#f97316"/>
-    <path d="M425 339 C432 345 444 345 451 339" fill="none" stroke="#3b4a61" stroke-width="2.2" stroke-linecap="round"/>
-    <circle cx="420" cy="331" r="4" fill="#fca5a5" opacity=".5"/>
-    <circle cx="456" cy="331" r="4" fill="#fca5a5" opacity=".5"/>
-    <rect x="412" y="276" width="52" height="32" rx="5" fill="#303b4f"/>
-    <rect x="402" y="303" width="72" height="9" rx="4.5" fill="#1e293b"/>
-    <rect x="412" y="295" width="52" height="8" fill="#dc2626"/>
-    <path d="M412 283 H464" stroke="#ffffff" stroke-width="3" opacity=".2"/>
+    <g id="mp-ny-snowman-head" class="mp-ny-snowman-head">
+      <circle cx="438" cy="325" r="27" fill="#ffffff" stroke="#c9d8ec" stroke-width="2"/>
+      <circle cx="427" cy="320" r="3.4" fill="#273449"/>
+      <circle cx="449" cy="320" r="3.4" fill="#273449"/>
+      <path d="M438 325 L458 331 L438 334 Z" fill="#f97316"/>
+      <path d="M425 339 C432 345 444 345 451 339" fill="none" stroke="#3b4a61" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="420" cy="331" r="4" fill="#fca5a5" opacity=".5"/>
+      <circle cx="456" cy="331" r="4" fill="#fca5a5" opacity=".5"/>
+      <rect x="412" y="276" width="52" height="32" rx="5" fill="#303b4f"/>
+      <rect x="402" y="303" width="72" height="9" rx="4.5" fill="#1e293b"/>
+      <rect x="412" y="295" width="52" height="8" fill="#dc2626"/>
+      <path d="M412 283 H464" stroke="#ffffff" stroke-width="3" opacity=".2"/>
+    </g>
   </g>
-  <path d="M0 502 C136 474 252 492 372 512 C486 530 566 502 620 486 L620 560 L0 560 Z" fill="#f8fcff" opacity=".97"/>
 </svg>`;
     const NEW_YEAR_HILLS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 160" preserveAspectRatio="none">
   <path d="M0 82 C150 38 300 44 440 78 C590 115 730 58 910 50 C1040 44 1130 72 1200 62 L1200 160 L0 160 Z" fill="#dbe8fb" opacity=".72"/>
@@ -11829,6 +11893,7 @@
     let nyJokeTimer = null;
     let nyModeTimer = null;
     let nyResizeBound = false;
+    let nySnowmanJumpTimer = null;
 
     function isNewYearSeason(date) {
         const d = date instanceof Date ? date : new Date();
@@ -12007,6 +12072,73 @@
         if (!nySnowRunning) startNewYearSnow();
     }
 
+    function addSnowPuffAt(clientX, clientY, count) {
+        if (newYearSnowReducedMotion()) return;
+        ensureNewYearSnow();
+        const x = Math.max(0, Math.min(nySnowW || window.innerWidth || 1000, clientX));
+        const y = Math.max(0, Math.min(nySnowH || window.innerHeight || 800, clientY));
+        for (let i = 0; i < count; i++) {
+            const f = makeNewYearFlake(true);
+            f.x = x + (Math.random() - 0.5) * 72;
+            f.y = y + (Math.random() - 0.5) * 34;
+            f.vy = 0.45 + Math.random() * 1.15;
+            f.vx = (Math.random() - 0.5) * 1.7;
+            f.r = 1.6 + Math.random() * 2.2;
+            f.burst = true;
+            nySnowFlakes.push(f);
+        }
+        if (!nySnowRunning) startNewYearSnow();
+    }
+
+    function triggerSnowmanJump() {
+        const snowman = document.getElementById('mp-ny-snowman');
+        if (!snowman) return;
+        snowman.classList.remove('mp-ny-jumping');
+        void snowman.getBoundingClientRect();
+        snowman.classList.add('mp-ny-jumping');
+        if (nySnowmanJumpTimer) clearTimeout(nySnowmanJumpTimer);
+        nySnowmanJumpTimer = setTimeout(() => {
+            snowman.classList.remove('mp-ny-jumping');
+            nySnowmanJumpTimer = null;
+        }, 760);
+        const head = snowman.querySelector('#mp-ny-snowman-head') || snowman;
+        const r = head.getBoundingClientRect();
+        addSnowPuffAt(r.left + r.width / 2, r.top + r.height * 0.22, 14);
+    }
+
+    function ensureNewYearScene() {
+        let host = document.getElementById('mp-ny-scene');
+        if (!host || !host.isConnected) {
+            host = document.createElement('div');
+            host.id = 'mp-ny-scene';
+            host.setAttribute('aria-hidden', 'true');
+            host.innerHTML = NEW_YEAR_LANDSCAPE_SVG;
+            document.body.appendChild(host);
+        }
+        let layer = document.getElementById('mp-ny-snowman-layer');
+        if (!layer || !layer.isConnected) {
+            layer = document.createElement('div');
+            layer.id = 'mp-ny-snowman-layer';
+            layer.innerHTML = NEW_YEAR_SNOWMAN_SVG;
+            document.body.appendChild(layer);
+        }
+        const snowman = layer.querySelector('#mp-ny-snowman');
+        if (snowman && snowman.getAttribute('data-mp-bound') !== '1') {
+            snowman.setAttribute('data-mp-bound', '1');
+            snowman.addEventListener('click', (e) => {
+                e.stopPropagation();
+                triggerSnowmanJump();
+            });
+            snowman.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    triggerSnowmanJump();
+                }
+            });
+        }
+        return host;
+    }
+
     function ensureNewYearBanner() {
         const content = document.getElementById('content');
         if (!content) return;
@@ -12052,6 +12184,14 @@
             if (staleBanner) staleBanner.remove();
             const staleSnow = document.getElementById('mp-ny-snow');
             if (staleSnow) staleSnow.remove();
+            const staleScene = document.getElementById('mp-ny-scene');
+            if (staleScene) staleScene.remove();
+            const staleSnowman = document.getElementById('mp-ny-snowman-layer');
+            if (staleSnowman) staleSnowman.remove();
+            if (nySnowmanJumpTimer) {
+                clearTimeout(nySnowmanJumpTimer);
+                nySnowmanJumpTimer = null;
+            }
             nySnowCanvas = null;
             nySnowCtx = null;
             nySnowFlakes = [];
@@ -12059,6 +12199,7 @@
         }
         applyNewYearBackdrop();
         if (!root.classList.contains('mp-newyear')) root.classList.add('mp-newyear');
+        ensureNewYearScene();
         ensureNewYearSnow();
         startNewYearSnow();
         ensureNewYearBanner();
@@ -12074,7 +12215,7 @@
         const root = document.documentElement;
         if (root.dataset.mpNyBg === '1') return;
         try {
-            root.style.setProperty('--mp-ny-landscape', 'url("data:image/svg+xml,' + encodeURIComponent(NEW_YEAR_LANDSCAPE_SVG) + '")');
+            root.style.removeProperty('--mp-ny-landscape');
             root.style.setProperty('--mp-ny-hills', 'url("data:image/svg+xml,' + encodeURIComponent(NEW_YEAR_HILLS_SVG) + '")');
             root.dataset.mpNyBg = '1';
         } catch (e) { /* ignore */ }
