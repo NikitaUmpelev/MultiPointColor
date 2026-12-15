@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         MultipointColor v.1 BETA
 // @namespace    http://tampermonkey.net/
-// @version      1.4.5-beta
-// @description  MultipointColor v.1 BETA — стабильная версия 1.4.5-beta с новогодним режимом (1 декабря — 31 января): единый светлый интерфейс для кабинета ПВЗ — приёмка, выдача, ячейки, история, полноэкранная касса, пакеты, база получателей, резервная копия, импорт, перенос данных старого скрипта, синхронизация через Яндекс Диск, обновление с GitHub и адаптация для телефонов (Android и iPhone). Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
+// @version      1.4.10-beta
+// @description  MultipointColor v.1 BETA — стабильная версия 1.4.10-beta с новогодним режимом (1 декабря — 31 января) и обновлённой праздничной шапкой на логотипе: единый светлый интерфейс для кабинета ПВЗ — приёмка, выдача, ячейки, история, полноэкранная касса, пакеты, база получателей, резервная копия, импорт, перенос данных старого скрипта, синхронизация через Яндекс Диск, обновление с GitHub и адаптация для телефонов (Android и iPhone). Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
 // @downloadURL  https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @updateURL    https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @match        https://operator.multi-point.org/*
@@ -164,7 +164,7 @@
                 return String(GM_info.script.version);
             }
         } catch (e) { /* вне Tampermonkey используем значение ниже */ }
-        return '1.4.5-beta';
+        return '1.4.10-beta';
     })();
     const IS_TEST_BUILD = /-testing$/i.test(SCRIPT_VERSION);
     const UPDATE_FILE_NAME = IS_TEST_BUILD ? 'MultipointColor-testing.user.js' : 'MultipointColor.user.js';
@@ -181,6 +181,19 @@
         return UPDATE_FALLBACK_URL;
     })();
     const SCRIPT_CHANGELOG = [
+        {
+            version: '1.4.10-beta',
+            date: '15.12.2026',
+            title: 'Красивая шапка, зимний пейзаж и спокойные пожелания',
+            items: [
+                'Новогодняя шапка на логотипе перерисована: теперь это узнаваемый красный колпак с белой меховой опушкой и белым помпоном на кончике.',
+                'Шапка аккуратно сидит на верхнем правом углу логотипа, не закрывает букву M и не заезжает на надпись MultiPoint.',
+                'Логотип в шапке сайта выровнен по центру по вертикали, поэтому шапка помещается целиком и на компьютере, и на телефоне.',
+                'На фоне справа появился зимний пейзаж: заснеженные холмы, ели, луна, звёзды и снеговик в шапке и красном шарфе; по низу экрана тянутся снежные сугробы.',
+                'В поздравлении теперь 18 фраз, и они меняются гораздо реже — раз в 2 минуты, чтобы не отвлекать от работы.',
+                'Новогодний режим по-прежнему включается автоматически с 1 декабря по 31 января; версия 1.4.10-beta — стабильная.'
+            ]
+        },
         {
             version: '1.4.5-beta',
             date: '15.12.2026',
@@ -1871,6 +1884,7 @@
 
             /* ================= Единое оформление сайта ================= */
             body.mp-custom-chrome #logo img { display: none !important; }
+            body.mp-custom-chrome #logo { display: flex !important; align-items: center !important; }
             body.mp-custom-chrome #logo a {
                 display: inline-flex !important; align-items: center; gap: 9px; text-decoration: none !important;
                 line-height: 1; vertical-align: middle;
@@ -2623,17 +2637,36 @@
             #mp-ny-banner .mp-ny-icon { font-size: 17px; line-height: 1; flex: 0 0 auto; }
             html.mp-newyear .mp-site-logo-mark { position: relative; overflow: visible; }
             html.mp-newyear .mp-site-logo-mark::after {
-                content: ''; position: absolute; top: 0; right: -14px; width: 34px; height: 29px;
-                background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 54'%3E%3Cpath d='M7 42C11 22 30 7 48 10c7 1 11 7 10 15-1 5-5 9-9 11-5-9-19-13-31-5-3 2-5 6-6 11z' fill='%23d62828'/%3E%3Cpath d='M7 42C11 25 28 11 44 10 30 14 15 26 12 42z' fill='%23ef4444'/%3E%3Cpath d='M5 40c8-6 18-5 26-1 6 3 12 2 21-4l3 8c-9 7-19 6-27 2-8-4-15-3-21 2z' fill='%23fff7ed'/%3E%3Ccircle cx='55' cy='17' r='6' fill='%23fff7ed'/%3E%3Ccircle cx='10' cy='42' r='3' fill='%23fef3c7' opacity='.8'/%3E%3C/svg%3E") center / contain no-repeat;
-                transform: rotate(14deg); transform-origin: 70% 80%;
-                filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .18));
+                content: ''; position: absolute; top: -12px; right: -3px; width: 32px; height: 29px;
+                background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 58'%3E%3Cdefs%3E%3ClinearGradient id='hat' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff5a5f'/%3E%3Cstop offset='.55' stop-color='%23e11d2e'/%3E%3Cstop offset='1' stop-color='%23b3121f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M10 42C12 30 20 18 32 10 41 4 52 3 58 10c4 5 2 12-4 15-5 3-9 6-10 11-1 3 0 5 2 7z' fill='url(%23hat)'/%3E%3Cpath d='M44 36c3-7 9-10 15-13-3 8-8 14-13 19z' fill='%239f0f1b' opacity='.45'/%3E%3Cpath d='M12 38c5-12 15-22 27-29-10 4-20 13-24 29z' fill='%23ff8a8a' opacity='.35'/%3E%3Cpath d='M3 44c-1-5 3-9 8-7 2-5 9-6 13-2 3-5 11-5 14 0 4-4 11-3 13 2 5-2 11 2 9 7-2 5-10 5-14 3-8 4-20 4-28 0-6 2-13 2-15-3z' fill='%23fffaf3' stroke='%23e6ddd3' stroke-width='1.2'/%3E%3Cpath d='M9 43c9 3 31 3 45-1' fill='none' stroke='%23e8dfd4' stroke-width='1.2' stroke-linecap='round' opacity='.8'/%3E%3Ccircle cx='57' cy='12' r='7.5' fill='%23fffaf3' stroke='%23e6ddd3' stroke-width='1.2'/%3E%3Ccircle cx='54' cy='9' r='2' fill='%23fff' opacity='.9'/%3E%3C/svg%3E") center / contain no-repeat;
+                transform: rotate(9deg); transform-origin: 62% 88%;
+                filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .16));
                 pointer-events: none; z-index: 2;
+            }
+            html.mp-newyear body.mp-custom-chrome {
+                background:
+                    var(--mp-ny-landscape, none) right -10px bottom 0 / min(38vw, 560px) auto no-repeat,
+                    var(--mp-ny-hills, none) center bottom / 100% 150px no-repeat,
+                    radial-gradient(900px 420px at 8% -8%, rgba(99, 102, 241, .11), transparent 60%),
+                    radial-gradient(760px 380px at 100% 0%, rgba(14, 165, 233, .08), transparent 58%),
+                    var(--mpc-bg) !important;
+                background-attachment: fixed !important;
+            }
+            @media (max-width: 960px) {
+                html.mp-newyear body.mp-custom-chrome {
+                    background:
+                        var(--mp-ny-landscape, none) right -80px bottom 0 / 360px auto no-repeat,
+                        var(--mp-ny-hills, none) center bottom / 100% 110px no-repeat,
+                        radial-gradient(900px 420px at 8% -8%, rgba(99, 102, 241, .11), transparent 60%),
+                        var(--mpc-bg) !important;
+                    background-attachment: fixed !important;
+                }
             }
             @media (max-width: 640px) {
                 #mp-ny-banner { padding: 10px 12px; font-size: 12.5px; gap: 5px; margin-bottom: 10px; }
                 #mp-ny-banner .mp-ny-title { font-size: 14px; }
                 #mp-ny-banner .mp-ny-joke { font-size: 12px; }
-                html.mp-newyear .mp-site-logo-mark::after { top: 0; right: -12px; width: 29px; height: 24px; }
+                html.mp-newyear .mp-site-logo-mark::after { top: -10px; right: -2px; width: 28px; height: 25px; }
             }
             @media (prefers-reduced-motion: reduce) {
                 #mp-ny-banner { transition: none; }
@@ -11693,8 +11726,97 @@
         'Дед Мороз уже принял заказы — осталось только выдать!',
         'Снежинки летят, а очередь пусть тает!',
         'Пусть в кассе будет порядок, а клиенты — с улыбкой!',
-        'Новый год — новое настроение и только удачные выдачи!'
+        'Новый год — новое настроение и только удачные выдачи!',
+        'Пусть каждый заказ находится быстро, а получатель уходит довольным!',
+        'Тёплой атмосферы на смене и спокойного рабочего дня!',
+        'Пусть морозы обходят стороной, а в кассе всегда будет баланс!',
+        'Хорошего настроения, лёгкой смены и приятных сюрпризов!',
+        'Пусть в новом году будет больше поводов для радости и меньше хлопот!',
+        'Сказочного настроения и уютных зимних вечеров!',
+        'Пусть весь год будет таким же светлым, как праздничная ёлка!',
+        'Мира, тепла и достатка вам и вашим близким!',
+        'Пусть удача сопутствует во всех начинаниях и рабочих планах!',
+        'С Новым годом! Пусть он принесёт здоровье, радость и исполнение желаний!',
+        'Пусть праздничная суета дарит только приятные моменты!',
+        'Пусть зимние дни будут снежными, а новости — только хорошими!',
+        'Пусть работа приносит удовольствие, а выходные — отдых!'
     ];
+    const NEW_YEAR_LANDSCAPE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 560">
+  <defs>
+    <radialGradient id="moonGlow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#fff7d6" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#fff7d6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="528" cy="88" r="96" fill="url(#moonGlow)"/>
+  <circle cx="528" cy="88" r="30" fill="#fff8dc" opacity=".92"/>
+  <g fill="#ffffff">
+    <circle cx="376" cy="62" r="2" opacity=".7"/><circle cx="424" cy="128" r="1.6" opacity=".65"/>
+    <circle cx="468" cy="48" r="2.2" opacity=".75"/><circle cx="590" cy="150" r="1.8" opacity=".65"/>
+    <circle cx="356" cy="170" r="1.5" opacity=".55"/><circle cx="572" cy="42" r="1.6" opacity=".6"/>
+    <circle cx="110" cy="76" r="2.2" opacity=".45"/><circle cx="186" cy="140" r="1.6" opacity=".4"/>
+    <circle cx="70" cy="182" r="1.8" opacity=".35"/><circle cx="260" cy="96" r="1.8" opacity=".45"/>
+  </g>
+  <path d="M0 408 C112 362 218 372 318 402 C430 436 526 388 620 358 L620 560 L0 560 Z" fill="#dbeafe" opacity=".8"/>
+  <path d="M0 452 C120 420 228 434 332 456 C452 482 542 446 620 430 L620 560 L0 560 Z" fill="#e7f1ff" opacity=".95"/>
+  <g transform="translate(326 250) scale(.9)">
+    <rect x="26" y="150" width="12" height="46" rx="4" fill="#7a5643"/>
+    <path d="M32 6 L58 62 L6 62 Z" fill="#2f6b55"/>
+    <path d="M32 42 L70 112 L-6 112 Z" fill="#2b5f4c"/>
+    <path d="M32 88 L84 164 L-20 164 Z" fill="#245441"/>
+    <path d="M32 6 L45 32 L37 29 L32 35 L26 29 L19 32 Z" fill="#ffffff" opacity=".9"/>
+    <path d="M32 42 L52 79 L42 75 L33 84 L24 76 L14 79 Z" fill="#ffffff" opacity=".8"/>
+    <path d="M32 88 L58 133 L47 128 L34 139 L21 129 L8 133 Z" fill="#ffffff" opacity=".72"/>
+  </g>
+  <g transform="translate(522 286) scale(.78)">
+    <rect x="26" y="150" width="12" height="46" rx="4" fill="#7a5643"/>
+    <path d="M32 6 L58 62 L6 62 Z" fill="#2f6b55"/>
+    <path d="M32 42 L70 112 L-6 112 Z" fill="#2b5f4c"/>
+    <path d="M32 88 L84 164 L-20 164 Z" fill="#245441"/>
+    <path d="M32 6 L45 32 L37 29 L32 35 L26 29 L19 32 Z" fill="#ffffff" opacity=".9"/>
+    <path d="M32 42 L52 79 L42 75 L33 84 L24 76 L14 79 Z" fill="#ffffff" opacity=".8"/>
+    <path d="M32 88 L58 133 L47 128 L34 139 L21 129 L8 133 Z" fill="#ffffff" opacity=".72"/>
+  </g>
+  <g transform="translate(58 314) scale(.7)">
+    <rect x="26" y="150" width="12" height="46" rx="4" fill="#7a5643"/>
+    <path d="M32 6 L58 62 L6 62 Z" fill="#2f6b55"/>
+    <path d="M32 42 L70 112 L-6 112 Z" fill="#2b5f4c"/>
+    <path d="M32 88 L84 164 L-20 164 Z" fill="#245441"/>
+    <path d="M32 6 L45 32 L37 29 L32 35 L26 29 L19 32 Z" fill="#ffffff" opacity=".9"/>
+    <path d="M32 42 L52 79 L42 75 L33 84 L24 76 L14 79 Z" fill="#ffffff" opacity=".8"/>
+  </g>
+  <g>
+    <ellipse cx="438" cy="506" rx="64" ry="11" fill="#9fb9da" opacity=".32"/>
+    <path d="M404 382 L366 356 M366 356 L351 365 M366 356 L358 339" stroke="#7b5b45" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <path d="M472 382 L512 354 M512 354 L526 364 M512 354 L519 337" stroke="#7b5b45" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <circle cx="438" cy="454" r="52" fill="#ffffff" stroke="#c9d8ec" stroke-width="2"/>
+    <circle cx="438" cy="383" r="38" fill="#ffffff" stroke="#c9d8ec" stroke-width="2"/>
+    <circle cx="438" cy="325" r="27" fill="#ffffff" stroke="#c9d8ec" stroke-width="2"/>
+    <path d="M392 464 C404 492 438 502 476 490" fill="none" stroke="#dbe7f5" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+    <path d="M408 352 C424 366 452 367 468 351 L470 365 C452 381 424 381 405 366 Z" fill="#dc2626"/>
+    <path d="M457 366 L470 367 L467 402 L454 398 Z" fill="#b91c1c"/>
+    <path d="M459 366 L464 367 L461 399 L456 398 Z" fill="#ef4444" opacity=".6"/>
+    <circle cx="438" cy="371" r="4" fill="#334155"/>
+    <circle cx="438" cy="393" r="4" fill="#334155"/>
+    <circle cx="438" cy="443" r="5" fill="#334155"/>
+    <circle cx="438" cy="467" r="5" fill="#334155"/>
+    <circle cx="427" cy="320" r="3.4" fill="#273449"/>
+    <circle cx="449" cy="320" r="3.4" fill="#273449"/>
+    <path d="M438 325 L458 331 L438 334 Z" fill="#f97316"/>
+    <path d="M425 339 C432 345 444 345 451 339" fill="none" stroke="#3b4a61" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="420" cy="331" r="4" fill="#fca5a5" opacity=".5"/>
+    <circle cx="456" cy="331" r="4" fill="#fca5a5" opacity=".5"/>
+    <rect x="412" y="276" width="52" height="32" rx="5" fill="#303b4f"/>
+    <rect x="402" y="303" width="72" height="9" rx="4.5" fill="#1e293b"/>
+    <rect x="412" y="295" width="52" height="8" fill="#dc2626"/>
+    <path d="M412 283 H464" stroke="#ffffff" stroke-width="3" opacity=".2"/>
+  </g>
+  <path d="M0 502 C136 474 252 492 372 512 C486 530 566 502 620 486 L620 560 L0 560 Z" fill="#f8fcff" opacity=".97"/>
+</svg>`;
+    const NEW_YEAR_HILLS_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 160" preserveAspectRatio="none">
+  <path d="M0 82 C150 38 300 44 440 78 C590 115 730 58 910 50 C1040 44 1130 72 1200 62 L1200 160 L0 160 Z" fill="#dbe8fb" opacity=".72"/>
+  <path d="M0 112 C170 86 330 92 480 116 C640 142 820 98 1020 96 C1100 95 1160 108 1200 104 L1200 160 L0 160 Z" fill="#f8fcff" opacity=".9"/>
+</svg>`;
     let nySnowCanvas = null;
     let nySnowCtx = null;
     let nySnowFlakes = [];
@@ -11935,6 +12057,7 @@
             nySnowFlakes = [];
             return;
         }
+        applyNewYearBackdrop();
         if (!root.classList.contains('mp-newyear')) root.classList.add('mp-newyear');
         ensureNewYearSnow();
         startNewYearSnow();
@@ -11943,8 +12066,18 @@
             nyJokeTimer = setInterval(() => {
                 if (!isNewYearSeason()) return;
                 rotateNewYearJoke(false);
-            }, 7000);
+            }, 120000);
         }
+    }
+
+    function applyNewYearBackdrop() {
+        const root = document.documentElement;
+        if (root.dataset.mpNyBg === '1') return;
+        try {
+            root.style.setProperty('--mp-ny-landscape', 'url("data:image/svg+xml,' + encodeURIComponent(NEW_YEAR_LANDSCAPE_SVG) + '")');
+            root.style.setProperty('--mp-ny-hills', 'url("data:image/svg+xml,' + encodeURIComponent(NEW_YEAR_HILLS_SVG) + '")');
+            root.dataset.mpNyBg = '1';
+        } catch (e) { /* ignore */ }
     }
 
     function initNewYearMode() {
