@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         MultipointColor v.1 BETA
 // @namespace    http://tampermonkey.net/
-// @version      1.4.0-beta
-// @description  MultipointColor v.1 BETA — стабильная версия 1.4.0-beta: единый светлый интерфейс для кабинета ПВЗ — приёмка, выдача, ячейки, история, полноэкранная касса, пакеты, база получателей, резервная копия, импорт, перенос данных старого скрипта, синхронизация через Яндекс Диск, обновление с GitHub и адаптация для телефонов (Android и iPhone). Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
+// @version      1.4.5-beta
+// @description  MultipointColor v.1 BETA — стабильная версия 1.4.5-beta с новогодним режимом (1 декабря — 31 января): единый светлый интерфейс для кабинета ПВЗ — приёмка, выдача, ячейки, история, полноэкранная касса, пакеты, база получателей, резервная копия, импорт, перенос данных старого скрипта, синхронизация через Яндекс Диск, обновление с GitHub и адаптация для телефонов (Android и iPhone). Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
 // @downloadURL  https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @updateURL    https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @match        https://operator.multi-point.org/*
@@ -164,7 +164,7 @@
                 return String(GM_info.script.version);
             }
         } catch (e) { /* вне Tampermonkey используем значение ниже */ }
-        return '1.4.0-beta';
+        return '1.4.5-beta';
     })();
     const IS_TEST_BUILD = /-testing$/i.test(SCRIPT_VERSION);
     const UPDATE_FILE_NAME = IS_TEST_BUILD ? 'MultipointColor-testing.user.js' : 'MultipointColor.user.js';
@@ -181,6 +181,18 @@
         return UPDATE_FALLBACK_URL;
     })();
     const SCRIPT_CHANGELOG = [
+        {
+            version: '1.4.5-beta',
+            date: '15.12.2026',
+            title: 'Новогодний режим',
+            items: [
+                'С 1 декабря по 31 января автоматически включается новогодний режим: падающие снежинки, красная шапка на логотипе и праздничный баннер «С Новым годом!».',
+                'В баннере меняются новогодние приколы и пожелания; по нажатию на баннер можно устроить снежный залп и получить случайное пожелание.',
+                'Снежинки не перехватывают клики и не мешают работе; при включённом «уменьшенном движении» анимация отключается.',
+                'После 31 января украшения автоматически исчезают, а 1 декабря включаются снова.',
+                'Версия 1.4.5-beta — стабильная (последнее число кратно 5); в неё входят исправление освобождения ячеек из 1.4.0-beta и обновлённый дизайн из 1.3.6-testing.'
+            ]
+        },
         {
             version: '1.4.0-beta',
             date: '15.12.2026',
@@ -2581,6 +2593,51 @@
             .mp-upd-test-note b { color: #3d2d6b; }
             .mp-upd-release { transition: border-color .14s, box-shadow .14s; }
             .mp-upd-release:hover { border-color: var(--mpc-primary-line); box-shadow: 0 3px 10px rgba(31, 41, 55, .05); }
+
+            /* ================= Новогодний режим (1 декабря — 31 января) ================= */
+            #mp-ny-snow {
+                position: fixed; inset: 0; width: 100vw; height: 100vh;
+                pointer-events: none; z-index: 10040; display: none;
+            }
+            html.mp-newyear #mp-ny-snow { display: block; }
+            #mp-ny-banner {
+                display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+                width: 100%; margin: 0 0 12px 0; padding: 11px 14px;
+                border: 1px solid rgba(253, 224, 71, .78); border-radius: 14px;
+                background:
+                    radial-gradient(circle at 10% 25%, rgba(255,255,255,.22) 0 2px, transparent 3px),
+                    radial-gradient(circle at 90% 72%, rgba(255,255,255,.18) 0 2px, transparent 3px),
+                    radial-gradient(circle at 32% 82%, rgba(255,255,255,.14) 0 1.5px, transparent 2.5px),
+                    linear-gradient(110deg, #991b1b 0%, #c81e1e 42%, #6d28d9 100%);
+                color: #fff; font-family: var(--mpc-font); font-size: 13px; line-height: 1.35;
+                font-weight: 700; letter-spacing: .01em; cursor: pointer; text-align: center;
+                box-shadow: 0 6px 20px rgba(153, 27, 27, .22), inset 0 1px 0 rgba(255,255,255,.18);
+                transition: transform .14s ease, box-shadow .14s ease, filter .14s ease;
+                -webkit-tap-highlight-color: transparent;
+            }
+            #mp-ny-banner:hover { transform: translateY(-1px); box-shadow: 0 9px 24px rgba(153, 27, 27, .28), inset 0 1px 0 rgba(255,255,255,.22); filter: saturate(1.08); }
+            #mp-ny-banner:active { transform: translateY(0); }
+            #mp-ny-banner:focus-visible { outline: 3px solid rgba(253, 224, 71, .55); outline-offset: 2px; }
+            #mp-ny-banner .mp-ny-title { font-size: 15px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; color: #fff7d6; text-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
+            #mp-ny-banner .mp-ny-joke { color: #fff; font-weight: 600; opacity: .97; }
+            #mp-ny-banner .mp-ny-icon { font-size: 17px; line-height: 1; flex: 0 0 auto; }
+            html.mp-newyear .mp-site-logo-mark { position: relative; overflow: visible; }
+            html.mp-newyear .mp-site-logo-mark::after {
+                content: ''; position: absolute; top: 0; right: -14px; width: 34px; height: 29px;
+                background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 54'%3E%3Cpath d='M7 42C11 22 30 7 48 10c7 1 11 7 10 15-1 5-5 9-9 11-5-9-19-13-31-5-3 2-5 6-6 11z' fill='%23d62828'/%3E%3Cpath d='M7 42C11 25 28 11 44 10 30 14 15 26 12 42z' fill='%23ef4444'/%3E%3Cpath d='M5 40c8-6 18-5 26-1 6 3 12 2 21-4l3 8c-9 7-19 6-27 2-8-4-15-3-21 2z' fill='%23fff7ed'/%3E%3Ccircle cx='55' cy='17' r='6' fill='%23fff7ed'/%3E%3Ccircle cx='10' cy='42' r='3' fill='%23fef3c7' opacity='.8'/%3E%3C/svg%3E") center / contain no-repeat;
+                transform: rotate(14deg); transform-origin: 70% 80%;
+                filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .18));
+                pointer-events: none; z-index: 2;
+            }
+            @media (max-width: 640px) {
+                #mp-ny-banner { padding: 10px 12px; font-size: 12.5px; gap: 5px; margin-bottom: 10px; }
+                #mp-ny-banner .mp-ny-title { font-size: 14px; }
+                #mp-ny-banner .mp-ny-joke { font-size: 12px; }
+                html.mp-newyear .mp-site-logo-mark::after { top: 0; right: -12px; width: 29px; height: 24px; }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                #mp-ny-banner { transition: none; }
+            }
 `;
         (document.head || document.documentElement).appendChild(st);
     }
@@ -11628,6 +11685,274 @@
     }
 
     // ============================================================
+    // 15.9. НОВОГОДНИЙ РЕЖИМ (1 декабря — 31 января)
+    // ============================================================
+
+    const NEW_YEAR_JOKES = [
+        'Пусть ячейки будут свободными, а сдача — ровной!',
+        'Дед Мороз уже принял заказы — осталось только выдать!',
+        'Снежинки летят, а очередь пусть тает!',
+        'Пусть в кассе будет порядок, а клиенты — с улыбкой!',
+        'Новый год — новое настроение и только удачные выдачи!'
+    ];
+    let nySnowCanvas = null;
+    let nySnowCtx = null;
+    let nySnowFlakes = [];
+    let nySnowW = 0;
+    let nySnowH = 0;
+    let nySnowRaf = 0;
+    let nySnowLastTs = 0;
+    let nySnowRunning = false;
+    let nyJokeIndex = 0;
+    let nyJokeTimer = null;
+    let nyModeTimer = null;
+    let nyResizeBound = false;
+
+    function isNewYearSeason(date) {
+        const d = date instanceof Date ? date : new Date();
+        if (isNaN(d.getTime())) return false;
+        const month = d.getMonth();
+        const day = d.getDate();
+        return month === 11 || (month === 0 && day >= 1 && day <= 31);
+    }
+
+    function newYearSnowReducedMotion() {
+        try {
+            return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function makeNewYearFlake(burst) {
+        const w = Math.max(1, nySnowW || window.innerWidth || 1000);
+        const h = Math.max(1, nySnowH || window.innerHeight || 800);
+        return {
+            x: Math.random() * w,
+            y: burst ? -8 - Math.random() * 80 : Math.random() * h,
+            r: 1.4 + Math.random() * 2.8,
+            vy: 0.35 + Math.random() * 0.95,
+            vx: -0.22 + Math.random() * 0.44,
+            phase: Math.random() * Math.PI * 2,
+            sway: 0.35 + Math.random() * 0.85,
+            alpha: 0.68 + Math.random() * 0.32,
+            blue: Math.random() < 0.35,
+            burst: !!burst
+        };
+    }
+
+    function resizeNewYearSnow() {
+        if (!nySnowCanvas) return;
+        const w = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1);
+        const h = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const pixelW = Math.floor(w * dpr);
+        const pixelH = Math.floor(h * dpr);
+        if (nySnowCanvas.width === pixelW && nySnowCanvas.height === pixelH && nySnowW === w && nySnowH === h) return;
+        nySnowW = w;
+        nySnowH = h;
+        nySnowCanvas.width = pixelW;
+        nySnowCanvas.height = pixelH;
+        nySnowCanvas.style.width = w + 'px';
+        nySnowCanvas.style.height = h + 'px';
+        if (nySnowCtx) nySnowCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function rebuildNewYearFlakes() {
+        const w = Math.max(1, nySnowW || window.innerWidth || 1);
+        const count = Math.max(18, Math.min(64, Math.round(w / 24)));
+        nySnowFlakes = [];
+        for (let i = 0; i < count; i++) nySnowFlakes.push(makeNewYearFlake(false));
+    }
+
+    function drawNewYearSnow(dt) {
+        if (!nySnowCtx || !nySnowCanvas) return;
+        const step = dt > 0 ? Math.min(2.5, dt / 16.667) : 0;
+        nySnowCtx.clearRect(0, 0, nySnowW, nySnowH);
+        for (let i = nySnowFlakes.length - 1; i >= 0; i--) {
+            const f = nySnowFlakes[i];
+            if (step > 0) {
+                f.phase += 0.012 * step;
+                f.x += (f.vx + Math.sin(f.phase) * f.sway * 0.35) * step;
+                f.y += f.vy * step;
+                if (f.x < -18) f.x = nySnowW + 12;
+                else if (f.x > nySnowW + 18) f.x = -12;
+                if (f.y > nySnowH + 14) {
+                    if (f.burst) {
+                        nySnowFlakes.splice(i, 1);
+                        continue;
+                    }
+                    f.y = -12;
+                    f.x = Math.random() * nySnowW;
+                }
+            }
+            nySnowCtx.beginPath();
+            nySnowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            nySnowCtx.shadowColor = f.blue ? 'rgba(96, 165, 250, .65)' : 'rgba(99, 102, 241, .42)';
+            nySnowCtx.shadowBlur = f.r * 2.8;
+            nySnowCtx.fillStyle = f.blue
+                ? `rgba(191, 219, 254, ${f.alpha})`
+                : `rgba(238, 246, 255, ${f.alpha})`;
+            nySnowCtx.fill();
+        }
+        nySnowCtx.shadowBlur = 0;
+    }
+
+    function newYearSnowTick(ts) {
+        if (!nySnowRunning) return;
+        const dt = nySnowLastTs ? ts - nySnowLastTs : 16.667;
+        nySnowLastTs = ts;
+        drawNewYearSnow(dt);
+        nySnowRaf = requestAnimationFrame(newYearSnowTick);
+    }
+
+    function startNewYearSnow() {
+        if (!nySnowCanvas) return;
+        resizeNewYearSnow();
+        if (!nySnowFlakes.length) rebuildNewYearFlakes();
+        if (newYearSnowReducedMotion()) {
+            drawNewYearSnow(0);
+            return;
+        }
+        if (!nySnowRunning) {
+            nySnowRunning = true;
+            nySnowLastTs = 0;
+            nySnowRaf = requestAnimationFrame(newYearSnowTick);
+        }
+    }
+
+    function stopNewYearSnow() {
+        nySnowRunning = false;
+        if (nySnowRaf) {
+            try { cancelAnimationFrame(nySnowRaf); } catch (e) { /* ignore */ }
+            nySnowRaf = 0;
+        }
+        nySnowLastTs = 0;
+    }
+
+    function ensureNewYearSnow() {
+        if (!nySnowCanvas || !nySnowCanvas.isConnected) {
+            nySnowCanvas = document.createElement('canvas');
+            nySnowCanvas.id = 'mp-ny-snow';
+            nySnowCanvas.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(nySnowCanvas);
+            nySnowCtx = nySnowCanvas.getContext('2d');
+            nySnowFlakes = [];
+        }
+        if (!nySnowCtx) nySnowCtx = nySnowCanvas.getContext('2d');
+        resizeNewYearSnow();
+        if (!nySnowFlakes.length) rebuildNewYearFlakes();
+        if (!nyResizeBound) {
+            nyResizeBound = true;
+            window.addEventListener('resize', () => {
+                if (!document.documentElement.classList.contains('mp-newyear')) return;
+                resizeNewYearSnow();
+                if (newYearSnowReducedMotion()) drawNewYearSnow(0);
+            });
+        }
+    }
+
+    function rotateNewYearJoke(forceNext) {
+        const el = document.getElementById('mp-ny-joke');
+        if (!el) return;
+        let next = nyJokeIndex;
+        if (NEW_YEAR_JOKES.length > 1) {
+            if (forceNext) {
+                next = (nyJokeIndex + 1 + Math.floor(Math.random() * Math.max(1, NEW_YEAR_JOKES.length - 1))) % NEW_YEAR_JOKES.length;
+            } else {
+                next = (nyJokeIndex + 1) % NEW_YEAR_JOKES.length;
+            }
+        } else {
+            next = 0;
+        }
+        nyJokeIndex = next;
+        el.textContent = NEW_YEAR_JOKES[next];
+    }
+
+    function triggerNewYearBurst() {
+        rotateNewYearJoke(true);
+        const joke = NEW_YEAR_JOKES[nyJokeIndex] || NEW_YEAR_JOKES[0];
+        showNotification('🎄 ' + joke, 'ok');
+        if (newYearSnowReducedMotion()) return;
+        ensureNewYearSnow();
+        const extra = Math.max(10, Math.min(28, Math.round((window.innerWidth || 1000) / 45)));
+        for (let i = 0; i < extra; i++) {
+            const f = makeNewYearFlake(true);
+            f.vy += 0.15;
+            f.r += 0.3;
+            nySnowFlakes.push(f);
+        }
+        if (!nySnowRunning) startNewYearSnow();
+    }
+
+    function ensureNewYearBanner() {
+        const content = document.getElementById('content');
+        if (!content) return;
+        let banner = document.getElementById('mp-ny-banner');
+        if (banner && banner.parentElement !== content) {
+            banner.remove();
+            banner = null;
+        }
+        if (!banner) {
+            banner = document.createElement('button');
+            banner.type = 'button';
+            banner.id = 'mp-ny-banner';
+            banner.className = 'mp-ny-banner';
+            banner.title = 'Нажми для снежного прикола';
+            banner.setAttribute('aria-label', 'С Новым годом! Нажми для снежного прикола');
+            banner.innerHTML = '<span class="mp-ny-icon" aria-hidden="true">🎄</span>' +
+                '<span class="mp-ny-title">С Новым годом!</span>' +
+                '<span class="mp-ny-joke" id="mp-ny-joke"></span>' +
+                '<span class="mp-ny-icon" aria-hidden="true">🎁</span>';
+            banner.addEventListener('click', triggerNewYearBurst);
+        }
+        if (content.firstElementChild !== banner) {
+            content.insertBefore(banner, content.firstChild);
+        }
+        const jokeEl = banner.querySelector('#mp-ny-joke');
+        if (jokeEl && !jokeEl.textContent) {
+            nyJokeIndex = Math.abs(new Date().getDate() + new Date().getMonth()) % NEW_YEAR_JOKES.length;
+            jokeEl.textContent = NEW_YEAR_JOKES[nyJokeIndex];
+        }
+    }
+
+    function syncNewYearUi() {
+        const active = isNewYearSeason();
+        const root = document.documentElement;
+        if (!active) {
+            if (root.classList.contains('mp-newyear')) root.classList.remove('mp-newyear');
+            stopNewYearSnow();
+            if (nyJokeTimer) {
+                clearInterval(nyJokeTimer);
+                nyJokeTimer = null;
+            }
+            const staleBanner = document.getElementById('mp-ny-banner');
+            if (staleBanner) staleBanner.remove();
+            const staleSnow = document.getElementById('mp-ny-snow');
+            if (staleSnow) staleSnow.remove();
+            nySnowCanvas = null;
+            nySnowCtx = null;
+            nySnowFlakes = [];
+            return;
+        }
+        if (!root.classList.contains('mp-newyear')) root.classList.add('mp-newyear');
+        ensureNewYearSnow();
+        startNewYearSnow();
+        ensureNewYearBanner();
+        if (!nyJokeTimer) {
+            nyJokeTimer = setInterval(() => {
+                if (!isNewYearSeason()) return;
+                rotateNewYearJoke(false);
+            }, 7000);
+        }
+    }
+
+    function initNewYearMode() {
+        syncNewYearUi();
+        if (!nyModeTimer) nyModeTimer = setInterval(syncNewYearUi, 1000);
+    }
+
+    // ============================================================
     // 16. ЗАПУСК
     // ============================================================
 
@@ -11661,6 +11986,7 @@
 
         initMainScreenTools();
         initSiteChrome();
+        initNewYearMode();
         autoOpenShipmentSupplier();
         initIssuanceListUI();
         initInventoryUI();
