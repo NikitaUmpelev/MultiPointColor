@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         MultipointColor v.1 BETA
 // @namespace    http://tampermonkey.net/
-// @version      1.3.5-beta
-// @description  MultipointColor v.1 BETA — единый светлый интерфейс для кабинета ПВЗ: приёмка, выдача, ячейки, история, полноэкранная касса, пакеты, база получателей, резервная копия, импорт, перенос данных старого скрипта, синхронизация через Яндекс Диск, обновление с GitHub и адаптация для телефонов (Android и iPhone). Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
+// @version      1.4.0-beta
+// @description  MultipointColor v.1 BETA — стабильная версия 1.4.0-beta: единый светлый интерфейс для кабинета ПВЗ — приёмка, выдача, ячейки, история, полноэкранная касса, пакеты, база получателей, резервная копия, импорт, перенос данных старого скрипта, синхронизация через Яндекс Диск, обновление с GitHub и адаптация для телефонов (Android и iPhone). Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
 // @downloadURL  https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @updateURL    https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @match        https://operator.multi-point.org/*
@@ -164,10 +164,13 @@
                 return String(GM_info.script.version);
             }
         } catch (e) { /* вне Tampermonkey используем значение ниже */ }
-        return '1.3.5-beta';
+        return '1.4.0-beta';
     })();
+    const IS_TEST_BUILD = /-testing$/i.test(SCRIPT_VERSION);
+    const UPDATE_FILE_NAME = IS_TEST_BUILD ? 'MultipointColor-testing.user.js' : 'MultipointColor.user.js';
     const SITE_VERSION = '1.10.2';
     const UPDATE_FALLBACK_URL = 'https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js';
+    const UPDATE_STABLE_URL = 'https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js';
     const UPDATE_SCRIPT_URL = (() => {
         try {
             if (typeof GM_info !== 'undefined' && GM_info && GM_info.script) {
@@ -178,6 +181,32 @@
         return UPDATE_FALLBACK_URL;
     })();
     const SCRIPT_CHANGELOG = [
+        {
+            version: '1.4.0-beta',
+            date: '15.12.2026',
+            title: 'Стабильная сборка: освобождение ячеек и новый дизайн',
+            items: [
+                'Стабильная версия 1.4.0-beta собрана на основе 1.3.6-testing: в неё вошли обновлённый градиентный фон, шапка с эффектом стекла, карточки с выразительными тенями, иконки меню в плашках, градиент активного пункта и обновлённые кнопки.',
+                'Исправлено освобождение ячеек при выдаче через корзину: после успешного проведения каждого заказа ячейка и счётчики освобождаются, а запись истории получает статус «выдан».',
+                'Исправлено освобождение ячеек при одиночной выдаче: ответы setHandover обрабатываются и через fetch, и через XMLHttpRequest; записи сопоставляются по штрихкоду, parcel_id и номеру заказа, включая ячейки, назначенные кнопкой «Присвоить».',
+                'При отказе от заказа ячейка также освобождается, а позиции получают статус «отказ».',
+                'Занятость ячейки после освобождения пересчитывается по активной истории, поэтому старые расхождения счётчиков не оставляют ячейку занятой.',
+                'Нумерация: 1.4.0-beta — стабильная версия (последнее число кратно 5); тестовые сборки вроде 1.3.6-testing остаются необязательными.'
+            ]
+        },
+        {
+            version: '1.3.6-testing',
+            date: '15.12.2026',
+            title: 'Тестовая сборка: свежий дизайн и правила версий',
+            items: [
+                'ТЕСТОВАЯ СБОРКА — устанавливается по желанию. Она не заменяет стабильную версию 1.3.5-beta: стабильный файл MultipointColor.user.js остаётся без изменений.',
+                'Правило версий: стабильные сборки получают номера вида 1.4.0-beta, 1.4.5-beta и т. д. (последнее число кратно 5). Тестовые сборки получают номера вида 1.3.6-testing (последнее число не кратно 5) и являются необязательными.',
+                'Тестовая ветка обновляется по отдельному файлу MultipointColor-testing.user.js и не попадает в стабильную ветку автоматически.',
+                'Дизайн: добавлен мягкий градиентный фон, шапка с лёгким эффектом стекла, более выразительные тени карточек и обновлённые скругления.',
+                'Пункты левого меню получили иконки в мягких плашках и градиент активного пункта; кнопки, карточки списков и блок «Обновления» стали аккуратнее.',
+                'В окне «Обновления» добавлено примечание о тестовой сборке и правилах нумерации версий, а также ссылка для возврата на стабильную ветку.'
+            ]
+        },
         {
             version: '1.3.5-beta',
             date: '15.12.2026',
@@ -2430,6 +2459,7 @@
             .mp-upd-note { margin-top: 9px; font-size: 11.5px; line-height: 1.45; color: var(--mpc-ink-2); }
             .mp-upd-note:empty { display: none; }
             .mp-upd-manual { margin-top: 7px; font-size: 11.5px; }
+            .mp-upd-manual-sep { margin: 0 4px; color: var(--mpc-ink-3); }
             .mp-upd-manual a { color: var(--mpc-primary-2); text-decoration: underline; font-weight: 600; }
             .mp-upd-release {
                 margin-bottom: 8px; border: 1px solid var(--mpc-line); border-radius: 11px;
@@ -2466,7 +2496,91 @@
                 .mp-upd-release > summary { font-size: 13px; padding: 11px 12px; }
                 .mp-upd-release-body ul { font-size: 13px; }
                 .mp-upd-manual a { display: inline-block; padding: 6px 0; }
+                .mp-upd-manual-sep { display: none; }
+                .mp-upd-manual #mp-upd-stable { display: block; padding-top: 2px; }
             }
+
+            /* ================= Тестовая сборка 1.3.6-testing: улучшения дизайна ================= */
+            body.mp-custom-chrome {
+                background:
+                    radial-gradient(900px 420px at 8% -8%, rgba(99, 102, 241, .11), transparent 60%),
+                    radial-gradient(760px 380px at 100% 0%, rgba(14, 165, 233, .08), transparent 58%),
+                    var(--mpc-bg) !important;
+                background-attachment: fixed !important;
+            }
+            body.mp-custom-chrome header {
+                background: rgba(255, 255, 255, .9) !important;
+                -webkit-backdrop-filter: blur(12px) saturate(1.15);
+                backdrop-filter: blur(12px) saturate(1.15);
+                border-bottom: 1px solid rgba(215, 223, 241, .85);
+                box-shadow: 0 6px 24px rgba(31, 41, 55, .05);
+            }
+            body.mp-custom-chrome #content > .box {
+                border-color: #dbe2f1;
+                box-shadow: 0 10px 30px rgba(31, 41, 55, .07), 0 1px 2px rgba(31, 41, 55, .04);
+            }
+            body.mp-custom-chrome #content > .box > .box-heading {
+                padding: 17px 20px;
+                background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+                font-weight: 800;
+            }
+            #column-left .mp-left-menu > li {
+                border-color: #dfe6f4;
+                border-radius: 12px;
+                box-shadow: 0 1px 2px rgba(31, 41, 55, .03);
+                transition: border-color .14s ease, box-shadow .14s ease, background .14s ease;
+            }
+            #column-left .mp-left-menu > li.active {
+                background: linear-gradient(135deg, #eef0ff 0%, #f4f1ff 100%);
+                box-shadow: 0 4px 14px rgba(91, 91, 214, .10);
+            }
+            #column-left .mp-left-menu > li > a > i,
+            #column-left .mp-menu-more > details > summary > i {
+                width: 24px; height: 24px; flex: 0 0 24px; border-radius: 8px;
+                display: inline-flex; align-items: center; justify-content: center;
+                background: var(--mpc-surface-3); color: var(--mpc-ink-2); font-size: 12px;
+                transition: background .14s, color .14s;
+            }
+            #column-left .mp-left-menu > li > a:hover > i { background: #e5e8ff; color: var(--mpc-primary-2); }
+            #column-left .mp-left-menu > li.active > a > i { background: var(--mpc-primary); color: #fff; }
+            @media (hover: hover) and (pointer: fine) {
+                #column-left .mp-left-menu > li:hover {
+                    transform: translateY(-1px);
+                    box-shadow: 0 6px 16px rgba(79, 70, 229, .10);
+                }
+            }
+            .mp-tools-btn {
+                border-radius: 10px;
+                box-shadow: 0 2px 7px rgba(79, 70, 229, .16);
+                transition: background .15s, border-color .15s, box-shadow .15s, transform .1s;
+            }
+            .mp-tools-btn:hover { box-shadow: 0 5px 14px rgba(79, 70, 229, .22); }
+            .mp-tools-btn:active { transform: translateY(1px); }
+            .mp-tools-btn.gray { box-shadow: 0 1px 2px rgba(31, 41, 55, .05); }
+            .mp-tools-btn.gray:hover { box-shadow: 0 3px 8px rgba(31, 41, 55, .08); }
+            body.mp-custom-chrome #content ul.list > li:not([class*="mp-"]) {
+                border-color: #e0e6f2;
+                border-radius: 13px;
+                box-shadow: 0 1px 2px rgba(31, 41, 55, .03);
+                transition: border-color .14s, box-shadow .14s, transform .14s;
+            }
+            @media (hover: hover) and (pointer: fine) {
+                body.mp-custom-chrome #content ul.list > li:not([class*="mp-"]):hover {
+                    border-color: var(--mpc-primary-line);
+                    box-shadow: 0 5px 16px rgba(31, 41, 55, .08);
+                    transform: translateY(-1px);
+                }
+            }
+            .mp-upd-status-card { border-radius: 14px; box-shadow: 0 4px 16px rgba(31, 41, 55, .05); }
+            .mp-upd-test-note {
+                margin: 12px 0 0; padding: 10px 12px; border-radius: 11px;
+                border: 1px solid #e6d9ff;
+                background: linear-gradient(135deg, #f7f1ff 0%, #f1f4ff 100%);
+                color: #4b3b7a; font-size: 12px; line-height: 1.45;
+            }
+            .mp-upd-test-note b { color: #3d2d6b; }
+            .mp-upd-release { transition: border-color .14s, box-shadow .14s; }
+            .mp-upd-release:hover { border-color: var(--mpc-primary-line); box-shadow: 0 3px 10px rgba(31, 41, 55, .05); }
 `;
         (document.head || document.documentElement).appendChild(st);
     }
@@ -2923,28 +3037,97 @@
         showNotification(`✅ Принято в ячейку ${cellName}: ${added} шт.`, 'ok');
     }
 
-    function releaseItems(barcodes, cellHint) {
+    function normalizeOrderMatchValue(s) {
+        return String(s || '')
+            .replace(/\s*товаров\s*$/i, '')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .toLowerCase();
+    }
+
+    function historyEntryMatchesOrder(item, key, opts) {
+        if (!item) return false;
+        const o = opts || {};
+        const wantPid = String(o.parcelId || '').trim();
+        const rawKey = String(key || '');
+        const idFromKey = (rawKey.match(/^ID\s+(\d+)$/i) || [])[1] || '';
+        const itemPid = String(item.parcelId || item.parcel_id || idFromKey || '').trim();
+        if (wantPid && itemPid) return itemPid === wantPid;
+
+        const wantNums = [];
+        [o.orderNum, o.parcelNumber].forEach(v => {
+            const n = normalizeOrderMatchValue(v);
+            if (n && wantNums.indexOf(n) === -1) wantNums.push(n);
+        });
+        if (!wantNums.length) return false;
+
+        const itemNums = [item.parcelNumber, item.supplierNum, item.parcel_number, rawKey]
+            .map(normalizeOrderMatchValue)
+            .filter(Boolean);
+        return wantNums.some(n => itemNums.indexOf(n) !== -1);
+    }
+
+    function releaseItems(barcodes, cellHint, opts) {
         const history = GM.get('mp_item_history', {});
         const occupied = getOccupiedCells();
-        let changed = false;
+        const options = opts || {};
+        const barcodeList = (barcodes || []).map(v => String(v || '').trim()).filter(Boolean);
+        const barcodeSet = new Set(barcodeList);
+        const keys = [];
+        const seen = new Set();
+        const addKey = key => {
+            if (!key || seen.has(key) || !history[key]) return;
+            seen.add(key);
+            keys.push(key);
+        };
 
-        (barcodes || []).forEach(barcode => {
-            const item = history[barcode];
+        barcodeList.forEach(addKey);
+        Object.keys(history).forEach(key => {
+            const it = history[key];
+            if (!it || isItemIssued(it)) return;
+            if (it.barcode && barcodeSet.has(String(it.barcode))) {
+                addKey(key);
+                return;
+            }
+            if (options.parcelId || options.orderNum || options.parcelNumber) {
+                if (historyEntryMatchesOrder(it, key, options)) addKey(key);
+            }
+        });
+
+        let changed = false;
+        const affectedCells = new Set();
+        keys.forEach(key => {
+            const item = history[key];
             if (!item || isItemIssued(item)) return;
             const cell = normalizeCellName(item.cell || cellHint);
-            if (cell) bumpCell(occupied, cell, -1, { barcode });
-            item.status = 'выдан';
+            if (cell) affectedCells.add(cell);
+            item.status = options.status || 'выдан';
             item.issuedAt = new Date().toLocaleString();
             item.issuedTs = Date.now();
-            history[barcode] = item;
+            history[key] = item;
             changed = true;
         });
 
         if (changed) {
+            // Пересобираем затронутые ячейки по активной истории: так счётчик
+            // не остаётся завышенным, даже если раньше он разошёлся с историей.
+            affectedCells.forEach(cell => {
+                const name = normalizeCellName(cell);
+                if (!name) return;
+                Object.keys(occupied).forEach(k => {
+                    if (normalizeCellName(k) === name) delete occupied[k];
+                });
+                Object.keys(history).forEach(key => {
+                    const it = history[key];
+                    if (!it || isItemIssued(it)) return;
+                    if (normalizeCellName(it.cell) === name) bumpCell(occupied, name, +1, it);
+                });
+            });
             GM.set('mp_item_history', history);
             saveOccupiedCells(occupied);
             refreshTodayStatsWidget();
         }
+        return changed;
     }
 
     function releaseCellManually(cellName) {
@@ -4003,7 +4186,11 @@
         if (!json.success) return;
         ctx.handled = true;
 
-        releaseItems(ctx.barcodes, null);
+        releaseItems(ctx.barcodes, null, {
+            parcelId: ctx.meta && ctx.meta.parcelId,
+            orderNum: ctx.orderNum || (ctx.meta && ctx.meta.parcelNumber),
+            parcelNumber: ctx.meta && ctx.meta.parcelNumber
+        });
 
         if (moduleSettings.cash) {
             const revenue = (ctx.taken === null || ctx.taken === undefined) ? ctx.amount : ctx.taken;
@@ -4021,6 +4208,19 @@
         }
         markOrderPanelDone();
         pendingHandoverCtx = null;
+    }
+
+    function handleRefuseResponse(json, ctx) {
+        if (!ctx || ctx.handled) return;
+        if (!json || json.error || json.error_token || !json.success) return;
+        ctx.handled = true;
+        releaseItems(ctx.barcodes, null, {
+            parcelId: ctx.meta && ctx.meta.parcelId,
+            orderNum: ctx.orderNum || (ctx.meta && ctx.meta.parcelNumber),
+            parcelNumber: ctx.meta && ctx.meta.parcelNumber,
+            status: 'отказ'
+        });
+        markOrderPanelRefused();
     }
 
     function handleStorageResponse(json, ctx) {
@@ -4051,6 +4251,7 @@
 
                 if (isAccept) pendingAcceptCtx = buildAcceptContext(body);
                 if (isHandover) pendingHandoverCtx = buildHandoverContext(body);
+                const refuseCtx = isRefuse ? buildHandoverContext(body) : null;
                 const storageCtx = isStorage ? buildStorageContext(body) : null;
 
                 const response = await origFetch.apply(PAGE, arguments);
@@ -4060,9 +4261,7 @@
                         const json = await response.clone().json();
                         if (isAccept) handleAcceptResponse(json, pendingAcceptCtx);
                         if (isHandover) handleHandoverResponse(json, pendingHandoverCtx);
-                        if (isRefuse && json && json.success && !json.error && !json.error_token) {
-                            markOrderPanelRefused();
-                        }
+                        if (isRefuse) handleRefuseResponse(json, refuseCtx);
                         if (isStorage) handleStorageResponse(json, storageCtx);
                     } catch (e) { /* ответ не JSON — ничего не пишем */ }
                 }
@@ -4086,11 +4285,15 @@
         XHR.prototype.send = function (body) {
             const url = this.__mpUrl || '';
             const isAccept = /route=parcel\/module\/shipment\/default\/update/.test(url);
+            const isHandover = /route=parcel\/module\/handover\/default\/setHandover/.test(url);
+            const isRefuse = /route=parcel\/module\/handover\/default\/setRefuse/.test(url);
             const isStorage = /route=parcel\/storage\/update/.test(url);
             const acceptCtx = isAccept ? buildAcceptContext(body) : null;
+            const handoverCtx = isHandover ? buildHandoverContext(body) : null;
+            const refuseCtx = isRefuse ? buildHandoverContext(body) : null;
             const storageCtx = isStorage ? buildStorageContext(body) : null;
 
-            if (isAccept || isStorage) {
+            if (isAccept || isHandover || isRefuse || isStorage) {
                 this.addEventListener('load', function () {
                     try {
                         if (this.status < 200 || this.status >= 300) return;
@@ -4098,6 +4301,8 @@
                             ? this.response
                             : JSON.parse(this.responseText || '{}');
                         if (isAccept) handleAcceptResponse(json, acceptCtx);
+                        if (isHandover) handleHandoverResponse(json, handoverCtx);
+                        if (isRefuse) handleRefuseResponse(json, refuseCtx);
                         if (isStorage) handleStorageResponse(json, storageCtx);
                     } catch (e) { /* ignore */ }
                 });
@@ -6953,7 +7158,7 @@
             if (updateState.pageOpenedAt && Date.now() - updateState.pageOpenedAt < 10 * 60 * 1000) {
                 note.textContent = 'Страница обновления Tampermonkey открыта. Подтвердите установку в открывшейся вкладке — после этого обновите страницу сайта.';
             } else if (updateState.status === 'error') {
-                note.textContent = 'Проверьте, что файл MultipointColor.user.js загружен в ветку main репозитория и доступен по ссылке.';
+                note.textContent = `Проверьте, что файл ${UPDATE_FILE_NAME} загружен в ветку main репозитория и доступен по ссылке.`;
             } else {
                 note.textContent = 'Проверка не заменяет автообновление Tampermonkey: браузер всё равно покажет страницу подтверждения установки.';
             }
@@ -6972,7 +7177,7 @@
                 const text = await fetchUpdateScriptText(UPDATE_SCRIPT_URL);
                 const meta = parseUserscriptMeta(text);
                 if (!meta.version) {
-                    throw new Error('в файле на GitHub не найден @version — проверьте, что MultipointColor.user.js загружен в репозиторий');
+                    throw new Error(`в файле на GitHub не найден @version — проверьте, что ${UPDATE_FILE_NAME} загружен в репозиторий`);
                 }
                 const cmp = compareScriptVersions(meta.version, SCRIPT_VERSION);
                 updateState = {
@@ -7027,11 +7232,12 @@
                 <div class="mp-brand-mark">MC</div>
                 <div>
                     <div class="mp-brand-name">${escHtml(SCRIPT_NAME)}</div>
-                    <div class="mp-brand-sub">центр обновлений · сборка <span class="mp-ver">${escHtml(SCRIPT_VERSION)}</span></div>
+                    <div class="mp-brand-sub">центр обновлений · ${IS_TEST_BUILD ? 'тестовая сборка' : 'сборка'} <span class="mp-ver">${escHtml(SCRIPT_VERSION)}</span></div>
                 </div>
             </div>
             <h2>Обновления</h2>
             <p class="mp-muted" style="margin-top:0;">Проверка идёт по файлу в GitHub. Обновление устанавливается через Tampermonkey: откроется его страница установки, где нужно подтвердить замену версии. Данные и настройки сохраняются.</p>
+            ${IS_TEST_BUILD ? `<div class="mp-upd-test-note"><b>Тестовая сборка ${escHtml(SCRIPT_VERSION)} — устанавливается по желанию.</b> Она не заменяет стабильную версию 1.3.5-beta. Стабильные версии: 1.4.0-beta, 1.4.5-beta… (последнее число кратно 5). Тестовые: например, 1.3.6-testing (последнее число не кратно 5).</div>` : ''}
             <div class="mp-upd-status-card" id="mp-upd-card">
                 <div class="mp-upd-status-top">
                     <div>
@@ -7047,7 +7253,7 @@
                     <button type="button" class="mp-tools-btn green" id="mp-upd-install">⬇️ Обновить до актуальной версии</button>
                 </div>
                 <div class="mp-upd-note" id="mp-upd-note"></div>
-                <div class="mp-upd-manual"><a href="${escHtml(UPDATE_SCRIPT_URL)}" target="_blank" rel="noopener" id="mp-upd-direct">Открыть страницу обновления в Tampermonkey вручную</a></div>
+                <div class="mp-upd-manual"><a href="${escHtml(UPDATE_SCRIPT_URL)}" target="_blank" rel="noopener" id="mp-upd-direct">Открыть страницу обновления в Tampermonkey вручную</a>${IS_TEST_BUILD ? ` <span class="mp-upd-manual-sep">·</span> <a href="${escHtml(UPDATE_STABLE_URL)}" target="_blank" rel="noopener" id="mp-upd-stable">Перейти на стабильную ветку</a>` : ''}</div>
             </div>
             <h3>Патчноуты всех версий (${SCRIPT_CHANGELOG.length})</h3>
             <div class="mp-upd-changelog" id="mp-upd-changelog">${getUpdatesChangelogHtml()}</div>`;
@@ -8617,13 +8823,21 @@
         const active = Object.keys(history)
             .map(k => history[k])
             .filter(it => it && it.cell && !isItemIssued(it));
-        const historyCells = new Set(active.map(it => it.cell));
 
-        // Снимаем счётчики только там, где есть история: их восстановим точно.
+        // Снимаем счётчики во всех ячейках, которые встречаются в истории:
+        // включая ячейки только с выданными позициями, чтобы старый счётчик не остался.
         // Ячейки без истории не трогаем — по ним нет данных.
+        const historyCells = new Set();
+        Object.keys(history).forEach(k => {
+            const it = history[k];
+            if (!it || !it.cell) return;
+            const name = normalizeCellName(it.cell);
+            if (name) historyCells.add(name);
+        });
         historyCells.forEach(cell => {
-            delete occupied[cell];
-            cellVariants(cell).forEach(name => delete occupied[name]);
+            Object.keys(occupied).forEach(key => {
+                if (normalizeCellName(key) === cell) delete occupied[key];
+            });
         });
 
         active.forEach(it => bumpCell(occupied, it.cell, +1, it));
@@ -11354,7 +11568,39 @@
         }
     }
 
+    function releaseCartCardCells(card) {
+        if (!card || card.dataset.mpCellsReleased === '1') return false;
+        const ctx = card.__mpCtx || {};
+        const item = card.__mpItem || {};
+        const liveNativeCard = getCartNativeCard(card);
+        const nativeCard = liveNativeCard || card.__mpNativeCard || null;
+        let barcodes = Array.isArray(ctx.barcodes) ? ctx.barcodes.slice() : [];
+        if (!barcodes.length && nativeCard) {
+            barcodes = Array.from(nativeCard.querySelectorAll('input[name^="packages"], input[name^="parcels"]'))
+                .map(cb => cb.value || cb.getAttribute('data-barcode') || '')
+                .filter(Boolean);
+        }
+        if (!barcodes.length && Array.isArray(item.barcodes)) {
+            barcodes = item.barcodes.slice();
+        }
+        if (!barcodes.length && item.barcode) barcodes = [item.barcode];
+
+        const released = releaseItems(barcodes, null, {
+            parcelId: ctx.parcelId || String(item.parcel_id || ''),
+            orderNum: ctx.num || item.parcel_number || '',
+            parcelNumber: ctx.num || item.parcel_number || ''
+        });
+        card.dataset.mpCellsReleased = '1';
+        return released;
+    }
+
     function finishCartItem(card, commentEl) {
+        if (!card) return;
+        try {
+            releaseCartCardCells(card);
+        } catch (e) {
+            console.error('[MP] Не удалось освободить ячейку после выдачи из корзины', e);
+        }
         card.classList.add('mp-cart-done');
         if (commentEl) commentEl.readOnly = true;
         const actions = card.querySelector('.mp-cart-result-actions');
