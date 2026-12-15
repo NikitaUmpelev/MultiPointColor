@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         MultipointColor v.1 BETA
 // @namespace    http://tampermonkey.net/
-// @version      1.3.5-mobile
-// @description  MultipointColor v.1 BETA — единый светлый интерфейс для кабинета ПВЗ: приёмка, выдача, ячейки, история, полноэкранная касса, пакеты, база получателей, резервная копия, импорт, перенос данных старого скрипта, синхронизация через Яндекс Диск и адаптация для телефонов (Android и iPhone). Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
+// @version      1.3.5-beta
+// @description  MultipointColor v.1 BETA — единый светлый интерфейс для кабинета ПВЗ: приёмка, выдача, ячейки, история, полноэкранная касса, пакеты, база получателей, резервная копия, импорт, перенос данных старого скрипта, синхронизация через Яндекс Диск, обновление с GitHub и адаптация для телефонов (Android и iPhone). Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
 // @downloadURL  https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @updateURL    https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @match        https://operator.multi-point.org/*
@@ -19,6 +19,7 @@
 // @connect      *.yandex.net
 // @connect      yandex.ru
 // @connect      *.yandex.ru
+// @connect      raw.githubusercontent.com
 // @run-at       document-start
 // ==/UserScript==
 
@@ -163,9 +164,121 @@
                 return String(GM_info.script.version);
             }
         } catch (e) { /* вне Tampermonkey используем значение ниже */ }
-        return '1.3.5-mobile';
+        return '1.3.5-beta';
     })();
     const SITE_VERSION = '1.10.2';
+    const UPDATE_FALLBACK_URL = 'https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js';
+    const UPDATE_SCRIPT_URL = (() => {
+        try {
+            if (typeof GM_info !== 'undefined' && GM_info && GM_info.script) {
+                const url = GM_info.script.downloadURL || GM_info.script.updateURL;
+                if (url) return String(url);
+            }
+        } catch (e) { /* используем ссылку из метаданных */ }
+        return UPDATE_FALLBACK_URL;
+    })();
+    const SCRIPT_CHANGELOG = [
+        {
+            version: '1.3.5-beta',
+            date: '15.12.2026',
+            title: 'Обновления и автообновление с GitHub',
+            items: [
+                'Версия изменена на 1.3.5-beta. Скрипт настроен на автообновление из GitHub: добавлены @updateURL, @downloadURL и доступ к raw.githubusercontent.com.',
+                'В меню «Дополнительно» добавлен пункт «Обновления».',
+                'В окне «Обновления» можно проверить последнюю версию на GitHub, посмотреть патчноуты всех версий и запустить обновление.',
+                'Обновление открывает страницу установки Tampermonkey: там нужно подтвердить замену версии. Пользовательские данные и настройки сохраняются.'
+            ]
+        },
+        {
+            version: '1.3.4-mobile',
+            date: '15.12.2026',
+            title: 'Калькулятор сдачи и чистка выдачи',
+            items: [
+                'В одиночной выдаче справа от блока «Оплата» добавлен калькулятор сдачи: вводится сумма от клиента, показывается сдача или недостача.',
+                'Добавлена подсказка для ровной сдачи с шагом 50 ₽: по нажатию нужная сумма автоматически подставляется в поле.',
+                'В корзине калькулятор сдачи добавлен справа к каждому заказу и отдельно к общей стоимости всей корзины; выбранные пакеты учитываются в сумме.',
+                'Убраны серая подложка у корзины и белая полоса в одиночной выдаче.'
+            ]
+        },
+        {
+            version: '1.3.3-mobile',
+            date: '15.12.2026',
+            title: 'Присвоение ячеек, звук приёмки и крупные суммы',
+            items: [
+                'В списке заказов на выдачу для заказов без ячейки добавлена кнопка «Присвоить» с выбором ячейки из сетки.',
+                'После присвоения заказ со всеми данными сохраняется в ячейке и истории; обновляются занятость ячеек, поиск и счётчики.',
+                'Добавлен звуковой сигнал успешной приёмки заказа.',
+                'Суммы к оплате в списках, корзине, выдаче и кассе выделены сильнее: шрифт увеличен на 50%.'
+            ]
+        },
+        {
+            version: '1.3.2-mobile',
+            date: '15.12.2026',
+            title: 'Остаток в кассе и прокрутка мобильного меню',
+            items: [
+                'В «Итоги дня» добавлена строка «В кассе» с текущим остатком наличных; показатель обновляется после операций, инкассаций и корректировок.',
+                'Исправлена прокрутка левого меню на телефоне: все пункты меню прокручиваются вместе с «Итогами дня».'
+            ]
+        },
+        {
+            version: '1.3.1-mobile',
+            date: '15.12.2026',
+            title: 'Мобильная адаптация',
+            items: [
+                'Добавлена адаптация для телефонов (Android и iPhone): мобильное меню-шторка, нижняя панель приёмки, полноэкранные окна и касса.',
+                'Сделаны адаптивные списки, таблицы, кнопки и поля ввода; на телефоне отключён автофокус поиска.',
+                'Добавлены надёжные способы копирования через буфер обмена или системное меню «Поделиться», а также резервное хранение данных при отсутствии GM-хранилища.'
+            ]
+        },
+        {
+            version: '1.3.0f-sync',
+            date: '14.12.2026',
+            title: 'Синхронизация с Яндекс Диском',
+            items: [
+                'Добавлена синхронизация через Яндекс Диск: история, ячейки, касса, пакеты, настройки сетки и модулей хранятся в одном JSON-файле в папке приложения.',
+                'Добавлены автосинхронизация, ручная синхронизация, объединение данных с разных устройств и статус последней синхронизации.',
+                'OAuth-токен Яндекса хранится только в текущем браузере и не попадает в резервные копии.'
+            ]
+        },
+        {
+            version: '1.3.0f',
+            date: '14.12.2026',
+            title: 'Отчёты по выдаче: скриншот и текст',
+            items: [
+                'В одиночной выдаче и в корзине добавлены кнопки «Скриншот» и «Текст» для быстрого отчёта по заказу.',
+                'Скриншот копируется в буфер обмена или скачивается файлом; текстовый отчёт копируется в буфер.',
+                'В отчёт входят данные заказа, получатель, телефон, ячейка, сумма, оплата, комментарий, пакеты и время.'
+            ]
+        },
+        {
+            version: '1.3.0e',
+            date: '14.12.2026',
+            title: 'Подсчёт выданных заказов',
+            items: [
+                'Исправлен подсчёт показателя «Выдано заказов» в «Итогах дня»: теперь учитываются успешные операции в кассе за сегодня.'
+            ]
+        },
+        {
+            version: '1.3.0d',
+            date: '14.12.2026',
+            title: 'Центрирование экранов и положение панелей',
+            items: [
+                'Панель «Ячейка в работе» возвращена на прежнее место справа.',
+                'Основные экраны страницы (приёмка у курьера, выдача, корзина, главная) выровнены по центру окна браузера; левое меню остаётся слева.',
+                '«Итоги дня» закреплены в левом меню; контейнер переведён на адаптивную трёхколоночную сетку.'
+            ]
+        },
+        {
+            version: '1.3.0c',
+            date: '14.12.2026',
+            title: 'Итоги дня в меню и центрирование окон',
+            items: [
+                '«Итоги дня» встроены в левое меню и прокручиваются вместе с ним.',
+                'Плавающие панели и модальные окна центрируются относительно всего окна браузера.',
+                'Версия скрипта отображается в меню и в менеджере модулей.'
+            ]
+        }
+    ];
     const ARCHIVE_AFTER_DAYS = 13;
     const KG_PRICE_PER_KG = 20;
     const BACKUP_FORMAT = 'mp-assistant-backup';
@@ -2286,6 +2399,73 @@
                     align-items: center;
                 }
                 .mp-toast { max-width: calc(100vw - 16px); font-size: 13px; }
+            }
+
+            /* ================= Центр обновлений ================= */
+            .mp-upd-status-card {
+                margin: 14px 0 18px; padding: 14px 15px; border: 1px solid var(--mpc-line);
+                border-left: 4px solid var(--mpc-primary); border-radius: 12px;
+                background: var(--mpc-surface-2);
+            }
+            .mp-upd-status-card.available { border-left-color: var(--mpc-warning); background: #fffaf0; }
+            .mp-upd-status-card.current { border-left-color: var(--mpc-success); background: var(--mpc-success-soft); }
+            .mp-upd-status-card.error { border-left-color: var(--mpc-danger); background: var(--mpc-danger-soft); }
+            .mp-upd-status-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+            .mp-upd-kicker { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--mpc-ink-3); font-weight: 700; }
+            .mp-upd-current { font-size: 22px; font-weight: 800; color: var(--mpc-ink); line-height: 1.2; margin-top: 2px; }
+            .mp-upd-badge {
+                display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px;
+                font-size: 11px; font-weight: 700; white-space: nowrap; border: 1px solid var(--mpc-line);
+                background: #fff; color: var(--mpc-ink-2);
+            }
+            .mp-upd-badge.checking { background: var(--mpc-primary-soft); border-color: var(--mpc-primary-line); color: var(--mpc-primary-2); }
+            .mp-upd-badge.available { background: #fff3d6; border-color: #f0cf8a; color: #8a5a00; }
+            .mp-upd-badge.current { background: #fff; border-color: var(--mpc-success-line); color: var(--mpc-success-2); }
+            .mp-upd-badge.error { background: #fff; border-color: var(--mpc-danger-line); color: var(--mpc-danger-2); }
+            .mp-upd-status-text { margin-top: 10px; font-size: 13px; line-height: 1.45; font-weight: 600; color: var(--mpc-ink); }
+            .mp-upd-status-card.error .mp-upd-status-text { color: var(--mpc-danger-2); }
+            .mp-upd-meta { margin-top: 4px; font-size: 11px; color: var(--mpc-ink-3); min-height: 15px; }
+            .mp-upd-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+            .mp-upd-actions .mp-tools-btn { flex: 1 1 200px; min-height: 40px; }
+            .mp-upd-note { margin-top: 9px; font-size: 11.5px; line-height: 1.45; color: var(--mpc-ink-2); }
+            .mp-upd-note:empty { display: none; }
+            .mp-upd-manual { margin-top: 7px; font-size: 11.5px; }
+            .mp-upd-manual a { color: var(--mpc-primary-2); text-decoration: underline; font-weight: 600; }
+            .mp-upd-release {
+                margin-bottom: 8px; border: 1px solid var(--mpc-line); border-radius: 11px;
+                background: #fff; overflow: hidden;
+            }
+            .mp-upd-release > summary {
+                display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px;
+                cursor: pointer; list-style: none; font-weight: 700; color: var(--mpc-ink); font-size: 12.5px;
+            }
+            .mp-upd-release > summary::-webkit-details-marker { display: none; }
+            .mp-upd-release > summary::after { content: '▾'; margin-left: auto; color: var(--mpc-ink-3); }
+            .mp-upd-release[open] > summary::after { content: '▴'; }
+            .mp-upd-release > summary:hover { background: var(--mpc-surface-2); }
+            .mp-upd-release.is-current { border-color: var(--mpc-primary-line); }
+            .mp-upd-release.is-current > summary { background: var(--mpc-primary-soft); }
+            .mp-upd-release-ver {
+                display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 6px;
+                background: var(--mpc-surface-3); color: var(--mpc-primary-2); font-size: 11.5px; font-weight: 800;
+            }
+            .mp-upd-release-title { color: var(--mpc-ink-2); font-weight: 600; }
+            .mp-upd-tag-current {
+                font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+                background: #fff; border: 1px solid var(--mpc-primary-line); color: var(--mpc-primary-2);
+            }
+            .mp-upd-release-body { padding: 0 13px 11px 13px; border-top: 1px solid var(--mpc-line); }
+            .mp-upd-release-date { margin-top: 8px; font-size: 10.5px; color: var(--mpc-ink-3); font-weight: 600; }
+            .mp-upd-release-body ul { margin: 8px 0 0 0; padding-left: 18px; color: var(--mpc-ink-2); font-size: 12.5px; line-height: 1.5; }
+            .mp-upd-release-body li { margin-bottom: 4px; }
+            .mp-upd-release-body li:last-child { margin-bottom: 0; }
+            @media (max-width: 640px) {
+                .mp-upd-actions { flex-direction: column; }
+                .mp-upd-actions .mp-tools-btn { flex: 1 1 auto; width: 100%; }
+                .mp-upd-current { font-size: 20px; }
+                .mp-upd-release > summary { font-size: 13px; padding: 11px 12px; }
+                .mp-upd-release-body ul { font-size: 13px; }
+                .mp-upd-manual a { display: inline-block; padding: 6px 0; }
             }
 `;
         (document.head || document.documentElement).appendChild(st);
@@ -6448,6 +6628,14 @@
             document.body.appendChild(manager);
         }
 
+        if (!document.getElementById('mp-updates-modal')) {
+            const updates = document.createElement('div');
+            updates.id = 'mp-updates-modal';
+            updates.className = 'mp-modal';
+            updates.style.width = '760px';
+            document.body.appendChild(updates);
+        }
+
         if (moduleSettings.history) {
             if (!document.getElementById('mp-history-modal')) {
                 const history = document.createElement('div');
@@ -6620,6 +6808,312 @@
             showNotification('↺ Положение окон сброшено. Перезагрузка...', 'ok');
             setTimeout(() => window.location.reload(), 700);
         };
+    }
+
+    // ---------- Обновления ----------
+
+    let updateState = { status: 'idle', latest: '', checkedAt: 0, error: '', pageOpenedAt: 0 };
+    let updatesCheckPromise = null;
+
+    function parseUserscriptMeta(text) {
+        const src = String(text || '');
+        const headerMatch = src.match(/\/\/[ \t]*==UserScript==[\s\S]*?\/\/[ \t]*==\/UserScript==/);
+        const block = headerMatch ? headerMatch[0] : src.slice(0, 6000);
+        const read = (key) => {
+            const re = new RegExp('^[ \\t]*//[ \\t]*@' + key + '[ \\t]+([^\\r\\n]+?)[ \\t]*$', 'im');
+            const m = block.match(re);
+            return m ? m[1].trim() : '';
+        };
+        return {
+            version: read('version'),
+            name: read('name'),
+            downloadURL: read('downloadURL'),
+            updateURL: read('updateURL')
+        };
+    }
+
+    function compareScriptVersions(a, b) {
+        const parse = (v) => {
+            const s = String(v || '').trim().replace(/^v/i, '');
+            const m = s.match(/^(\d+(?:\.\d+)*)(?:-([0-9A-Za-z.-]+))?/);
+            if (!m) return null;
+            return {
+                nums: m[1].split('.').map(n => parseInt(n, 10) || 0),
+                pre: m[2] || ''
+            };
+        };
+        const pa = parse(a);
+        const pb = parse(b);
+        if (!pa || !pb) return String(a || '').localeCompare(String(b || ''), 'en', { numeric: true, sensitivity: 'base' });
+        const len = Math.max(pa.nums.length, pb.nums.length);
+        for (let i = 0; i < len; i++) {
+            const x = pa.nums[i] || 0;
+            const y = pb.nums[i] || 0;
+            if (x !== y) return x > y ? 1 : -1;
+        }
+        if (pa.pre === pb.pre) return 0;
+        if (!pa.pre) return 1;
+        if (!pb.pre) return -1;
+        const c = pa.pre.localeCompare(pb.pre, 'en', { numeric: true, sensitivity: 'base' });
+        return c > 0 ? 1 : (c < 0 ? -1 : 0);
+    }
+
+    function fetchUpdateScriptText(url) {
+        return new Promise((resolve, reject) => {
+            const base = String(url || '');
+            const target = base + (base.indexOf('?') === -1 ? '?' : '&') + '_mp_update=' + Date.now();
+            if (typeof GM_xmlhttpRequest === 'function') {
+                try {
+                    GM_xmlhttpRequest({
+                        method: 'GET',
+                        url: target,
+                        headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' },
+                        timeout: 15000,
+                        onload: res => {
+                            const status = Number(res.status) || 0;
+                            if (status >= 200 && status < 300) resolve(String(res.responseText || ''));
+                            else reject(new Error('GitHub вернул HTTP ' + status));
+                        },
+                        onerror: () => reject(new Error('Нет соединения с GitHub')),
+                        ontimeout: () => reject(new Error('Превышено время ожидания ответа GitHub'))
+                    });
+                } catch (e) {
+                    reject(new Error('Не удалось выполнить запрос к GitHub'));
+                }
+                return;
+            }
+            const fetchFn = (PAGE && typeof PAGE.fetch === 'function')
+                ? PAGE.fetch.bind(PAGE)
+                : (typeof fetch === 'function' ? fetch : null);
+            if (!fetchFn) {
+                reject(new Error('Браузер не поддерживает сетевые запросы'));
+                return;
+            }
+            fetchFn(target, { method: 'GET', cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } })
+                .then(res => {
+                    if (!res.ok) throw new Error('GitHub вернул HTTP ' + res.status);
+                    return res.text();
+                })
+                .then(resolve)
+                .catch(e => reject(new Error(e && e.message ? e.message : 'Нет соединения с GitHub')));
+        });
+    }
+
+    function refreshUpdatesUi() {
+        const modal = document.getElementById('mp-updates-modal');
+        if (!modal) return;
+        const card = modal.querySelector('#mp-upd-card');
+        const badge = modal.querySelector('#mp-upd-badge');
+        const status = modal.querySelector('#mp-upd-status');
+        const meta = modal.querySelector('#mp-upd-meta');
+        const note = modal.querySelector('#mp-upd-note');
+        const checkBtn = modal.querySelector('#mp-upd-check');
+        const installBtn = modal.querySelector('#mp-upd-install');
+        const checking = updateState.status === 'checking' || !!updatesCheckPromise;
+        let badgeText = 'Не проверялось';
+        let badgeCls = 'idle';
+        let statusText = 'Нажмите «Проверить обновления», чтобы узнать последнюю версию на GitHub.';
+        let installText = '⬇️ Обновить до актуальной версии';
+
+        if (checking) {
+            badgeText = 'Проверка…';
+            badgeCls = 'checking';
+            statusText = 'Проверяю последнюю версию на GitHub…';
+        } else if (updateState.status === 'available') {
+            badgeText = 'Доступно обновление';
+            badgeCls = 'available';
+            statusText = `Доступна новая версия ${updateState.latest}. Установлена: ${SCRIPT_VERSION}.`;
+            installText = `⬇️ Обновить до ${updateState.latest}`;
+        } else if (updateState.status === 'current') {
+            badgeText = 'Актуальная версия';
+            badgeCls = 'current';
+            statusText = `Установлена актуальная версия ${SCRIPT_VERSION}.`;
+        } else if (updateState.status === 'error') {
+            badgeText = 'Ошибка проверки';
+            badgeCls = 'error';
+            statusText = 'Не удалось проверить обновления: ' + (updateState.error || 'нет связи с GitHub');
+        }
+
+        if (card) card.className = 'mp-upd-status-card ' + badgeCls;
+        if (badge) {
+            badge.textContent = badgeText;
+            badge.className = 'mp-upd-badge ' + badgeCls;
+        }
+        if (status) status.textContent = statusText;
+        if (meta) meta.textContent = updateState.checkedAt ? 'Последняя проверка: ' + formatDateTime(updateState.checkedAt) : '';
+        if (checkBtn) {
+            checkBtn.disabled = checking;
+            checkBtn.textContent = checking ? '⏳ Проверяю…' : '🔄 Проверить обновления';
+        }
+        if (installBtn) {
+            installBtn.disabled = checking;
+            installBtn.textContent = checking ? '⏳ Проверяю…' : installText;
+        }
+        if (note) {
+            if (updateState.pageOpenedAt && Date.now() - updateState.pageOpenedAt < 10 * 60 * 1000) {
+                note.textContent = 'Страница обновления Tampermonkey открыта. Подтвердите установку в открывшейся вкладке — после этого обновите страницу сайта.';
+            } else if (updateState.status === 'error') {
+                note.textContent = 'Проверьте, что файл MultipointColor.user.js загружен в ветку main репозитория и доступен по ссылке.';
+            } else {
+                note.textContent = 'Проверка не заменяет автообновление Tampermonkey: браузер всё равно покажет страницу подтверждения установки.';
+            }
+        }
+    }
+
+    function checkForUpdates(opts) {
+        const manual = !!(opts && opts.manual);
+        if (updatesCheckPromise) return updatesCheckPromise;
+        updateState.status = 'checking';
+        updateState.error = '';
+        updateState.pageOpenedAt = 0;
+        refreshUpdatesUi();
+        updatesCheckPromise = (async () => {
+            try {
+                const text = await fetchUpdateScriptText(UPDATE_SCRIPT_URL);
+                const meta = parseUserscriptMeta(text);
+                if (!meta.version) {
+                    throw new Error('в файле на GitHub не найден @version — проверьте, что MultipointColor.user.js загружен в репозиторий');
+                }
+                const cmp = compareScriptVersions(meta.version, SCRIPT_VERSION);
+                updateState = {
+                    status: cmp > 0 ? 'available' : 'current',
+                    latest: meta.version,
+                    checkedAt: Date.now(),
+                    error: '',
+                    pageOpenedAt: 0
+                };
+                if (manual) {
+                    showNotification(cmp > 0 ? `⬇️ Доступна версия ${meta.version}` : `✅ Установлена актуальная версия ${SCRIPT_VERSION}`, 'ok');
+                }
+            } catch (e) {
+                updateState = {
+                    status: 'error',
+                    latest: '',
+                    checkedAt: Date.now(),
+                    error: String(e && e.message ? e.message : e || 'неизвестная ошибка'),
+                    pageOpenedAt: 0
+                };
+                if (manual) showNotification('❌ Не удалось проверить обновления', 'err');
+            } finally {
+                updatesCheckPromise = null;
+                refreshUpdatesUi();
+            }
+        })();
+        return updatesCheckPromise;
+    }
+
+    function getUpdatesChangelogHtml() {
+        return SCRIPT_CHANGELOG.map((entry, index) => {
+            const isCurrent = entry.version === SCRIPT_VERSION;
+            const items = (entry.items || []).map(text => `<li>${escHtml(text)}</li>`).join('');
+            return `<details class="mp-upd-release${isCurrent ? ' is-current' : ''}"${index === 0 ? ' open' : ''}>
+                <summary>
+                    <span class="mp-upd-release-ver">v${escHtml(entry.version)}</span>
+                    <span class="mp-upd-release-title">${escHtml(entry.title || '')}</span>
+                    ${isCurrent ? '<span class="mp-upd-tag-current">установлена</span>' : ''}
+                </summary>
+                <div class="mp-upd-release-body">
+                    <div class="mp-upd-release-date">${escHtml(entry.date || '')}</div>
+                    <ul>${items}</ul>
+                </div>
+            </details>`;
+        }).join('');
+    }
+
+    function buildUpdatesModalHtml() {
+        return `
+            <button type="button" class="mp-modal-close" id="mp-upd-close">✖ Закрыть</button>
+            <div class="mp-brand-line">
+                <div class="mp-brand-mark">MC</div>
+                <div>
+                    <div class="mp-brand-name">${escHtml(SCRIPT_NAME)}</div>
+                    <div class="mp-brand-sub">центр обновлений · сборка <span class="mp-ver">${escHtml(SCRIPT_VERSION)}</span></div>
+                </div>
+            </div>
+            <h2>Обновления</h2>
+            <p class="mp-muted" style="margin-top:0;">Проверка идёт по файлу в GitHub. Обновление устанавливается через Tampermonkey: откроется его страница установки, где нужно подтвердить замену версии. Данные и настройки сохраняются.</p>
+            <div class="mp-upd-status-card" id="mp-upd-card">
+                <div class="mp-upd-status-top">
+                    <div>
+                        <div class="mp-upd-kicker">Установленная версия</div>
+                        <div class="mp-upd-current">v${escHtml(SCRIPT_VERSION)}</div>
+                    </div>
+                    <span class="mp-upd-badge" id="mp-upd-badge">Не проверялось</span>
+                </div>
+                <div class="mp-upd-status-text" id="mp-upd-status"></div>
+                <div class="mp-upd-meta" id="mp-upd-meta"></div>
+                <div class="mp-upd-actions">
+                    <button type="button" class="mp-tools-btn" id="mp-upd-check">🔄 Проверить обновления</button>
+                    <button type="button" class="mp-tools-btn green" id="mp-upd-install">⬇️ Обновить до актуальной версии</button>
+                </div>
+                <div class="mp-upd-note" id="mp-upd-note"></div>
+                <div class="mp-upd-manual"><a href="${escHtml(UPDATE_SCRIPT_URL)}" target="_blank" rel="noopener" id="mp-upd-direct">Открыть страницу обновления в Tampermonkey вручную</a></div>
+            </div>
+            <h3>Патчноуты всех версий (${SCRIPT_CHANGELOG.length})</h3>
+            <div class="mp-upd-changelog" id="mp-upd-changelog">${getUpdatesChangelogHtml()}</div>`;
+    }
+
+    function openUpdateInstallPage() {
+        updateState.pageOpenedAt = Date.now();
+        refreshUpdatesUi();
+        let opened = null;
+        try {
+            opened = window.open(UPDATE_SCRIPT_URL, '_blank');
+        } catch (e) {
+            opened = null;
+        }
+        if (opened) {
+            try { opened.opener = null; } catch (e) { /* ignore */ }
+            showNotification('⬇️ Открыта страница обновления Tampermonkey — подтвердите установку', 'ok');
+            return true;
+        }
+        showNotification('⬇️ Открываю страницу обновления Tampermonkey…', 'ok');
+        window.location.href = UPDATE_SCRIPT_URL;
+        return false;
+    }
+
+    async function initiateUpdate() {
+        if (updatesCheckPromise) return;
+        if (updateState.status === 'available') {
+            openUpdateInstallPage();
+            return;
+        }
+        if (updateState.status === 'current') {
+            showNotification(`✅ Установлена актуальная версия ${SCRIPT_VERSION}`, 'ok');
+            return;
+        }
+        await checkForUpdates({ silent: true });
+        if (updateState.status === 'available') {
+            updateState.pageOpenedAt = Date.now();
+            refreshUpdatesUi();
+            showNotification(`⬇️ Открываю обновление до ${updateState.latest}…`, 'ok');
+            setTimeout(() => { window.location.href = UPDATE_SCRIPT_URL; }, 300);
+        } else if (updateState.status === 'current') {
+            showNotification(`✅ Установлена актуальная версия ${SCRIPT_VERSION}`, 'ok');
+        } else if (updateState.status === 'error') {
+            showNotification('❌ Не удалось проверить обновления: ' + (updateState.error || 'нет связи с GitHub'), 'err');
+        }
+    }
+
+    function openUpdatesModal() {
+        ensureBaseUI();
+        const modal = document.getElementById('mp-updates-modal');
+        if (!modal) return;
+        modal.innerHTML = buildUpdatesModalHtml();
+        showScriptModal('mp-updates-modal');
+        modal.querySelector('#mp-upd-close').onclick = () => { modal.style.display = 'none'; };
+        modal.querySelector('#mp-upd-check').onclick = () => { checkForUpdates({ manual: true }); };
+        modal.querySelector('#mp-upd-install').onclick = () => { initiateUpdate(); };
+        const direct = modal.querySelector('#mp-upd-direct');
+        if (direct) {
+            direct.addEventListener('click', () => {
+                updateState.pageOpenedAt = Date.now();
+                refreshUpdatesUi();
+            });
+        }
+        refreshUpdatesUi();
+        const stale = !updateState.checkedAt || Date.now() - updateState.checkedAt > 5 * 60 * 1000;
+        if (updateState.status === 'idle' || stale) checkForUpdates({ silent: true });
     }
 
     // ---------- История ----------
@@ -9035,6 +9529,9 @@
             extra.push(makeMenuLink({ label: 'Резервная копия', icon: 'fa-download', onClick: downloadBackupFile }));
             extra.push(makeMenuLink({ label: 'Импорт данных', icon: 'fa-upload', onClick: openImportModal }));
         }
+        const updatesItem = makeMenuLink({ label: 'Обновления', icon: 'fa-refresh', onClick: openUpdatesModal });
+        updatesItem.id = 'mp-menu-updates';
+        extra.push(updatesItem);
         extra.push(makeMenuLink({
             label: 'Выйти',
             icon: 'fa-sign-out',
