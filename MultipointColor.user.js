@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         MultipointColor v.1 BETA
 // @namespace    http://tampermonkey.net/
-// @version      1.5.5
-// @description  MultipointColor v.1 BETA — тёмная и светлая тема, полноэкранная студия дизайна с живым предпросмотром, выбором и микшированием акцентов, скруглений, своим фоном с размытием, своими иконками маркетплейсов и управлением сезонной темой, ускоренная загрузка без вспышки старого интерфейса, новогодний режим, приёмка, выдача, корзина, ячейки, история, касса, пакеты, база получателей, резервная копия, синхронизация через Яндекс Диск и адаптация для телефонов. Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
+// @version      1.6.3
+// @description  MultipointColor v.1 BETA — автоприём заказов сканером с голосовой озвучкой ячейки, тёмная и светлая тема, полноэкранная студия дизайна с живым предпросмотром, выбором и микшированием акцентов, скруглений, своим фоном с размытием, своими иконками маркетплейсов и управлением сезонной темой, ускоренная загрузка без вспышки старого интерфейса, новогодний режим, приёмка, выдача, корзина, ячейки, история, касса, пакеты, база получателей, резервная копия, синхронизация через Яндекс Диск и адаптация для телефонов. Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
 // @downloadURL  https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @updateURL    https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @match        https://operator.multi-point.org/*
@@ -36,6 +36,9 @@
         PAGE.__MP_ASSISTANT_V2__ = true;
     } catch (e) { /* страница может запрещать запись в window */ }
 
+    // Самый ранний загрузочный экран: ставим его раньше всех остальных модулей.
+    ensureBootScreen();
+
     // На телефонах сайт отдаётся без meta viewport и открывается как широкая
     // десктопная страница. Добавляем viewport до построения интерфейса.
     const MOBILE_UA_RE = /Android|iPhone|iPod|Windows Phone|Mobile/i;
@@ -60,6 +63,15 @@
     function ensureMobileViewport() {
         if (!IS_MOBILE_DEVICE) return;
         try {
+            if (!document.documentElement) {
+                const wait = new MutationObserver(() => {
+                    if (!document.documentElement) return;
+                    wait.disconnect();
+                    ensureMobileViewport();
+                });
+                wait.observe(document, { childList: true });
+                return;
+            }
             if (document.querySelector('meta[name="viewport"]')) return;
             const meta = document.createElement('meta');
             meta.name = 'viewport';
@@ -82,11 +94,24 @@
             document.documentElement.classList.add('mp-mobile-device');
         } catch (e) { /* ignore */ }
     }
-    ensureMobileViewport();
-
     // Ранний непрозрачный экран: сайт не успевает показать старый интерфейс
     // до того, как расширение построит свою тему.
+    var bootWaitBound;
+
     function ensureBootScreen() {
+        if (!document.documentElement) {
+            if (!bootWaitBound) {
+                bootWaitBound = true;
+                const waitHtml = new MutationObserver(() => {
+                    if (!document.documentElement) return;
+                    waitHtml.disconnect();
+                    ensureBootScreen();
+                });
+                waitHtml.observe(document, { childList: true });
+                setTimeout(() => { if (document.documentElement) ensureBootScreen(); }, 0);
+            }
+            return;
+        }
         if (document.getElementById('mp-boot-screen')) return;
         try {
             let bootPrefs = { theme: 'light', accent: '#5b5bd6' };
@@ -108,6 +133,7 @@
                     html.mp-booting { background: ${bootDark ? '#070c16' : '#e9edf8'} !important; }
                     html.mp-booting body { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
                     html.mp-booting body,
+                    html.mp-booting body > *,
                     html.mp-booting header,
                     html.mp-booting footer,
                     html.mp-booting #sidebar { visibility: hidden !important; }
@@ -160,16 +186,22 @@
                 </div>`;
             document.documentElement.appendChild(overlay);
         } catch (e) {
-            document.documentElement.classList.remove('mp-booting');
+            try { document.documentElement?.classList.remove('mp-booting'); } catch (err) { /* ignore */ }
         }
     }
+
+    ensureMobileViewport();
 
     let bootHideTimer = null;
     let bootHideAttempts = 0;
 
     function isAppDesignReady() {
         if (isLoginPage() || isOldDesign()) return true;
-        return !!(document.body && document.body.classList.contains('mp-custom-chrome'));
+        if (!document.body || !document.body.classList.contains('mp-custom-chrome')) return false;
+        if (document.readyState !== 'complete') return false;
+        if (!document.getElementById('mp-theme-controls')) return false;
+        if (!appStartFinishedAt || Date.now() - appStartFinishedAt < 520) return false;
+        return true;
     }
 
     function hideBootScreen(force) {
@@ -180,7 +212,7 @@
             return;
         }
         if (overlay.classList.contains('mp-boot-hide')) return;
-        if (!force && !isAppDesignReady() && bootHideAttempts < 80) {
+        if (!force && !isAppDesignReady() && bootHideAttempts < 500) {
             bootHideAttempts++;
             if (!bootHideTimer) {
                 bootHideTimer = setTimeout(() => {
@@ -208,7 +240,7 @@
                 return String(GM_info.script.version);
             }
         } catch (e) { /* вне Tampermonkey используем значение ниже */ }
-        return '1.5.5';
+        return '1.6.3';
     })();
     const IS_TEST_BUILD = /-testing$/i.test(SCRIPT_VERSION);
     const UPDATE_FILE_NAME = IS_TEST_BUILD ? 'MultipointColor-testing.user.js' : 'MultipointColor.user.js';
@@ -225,6 +257,56 @@
         return UPDATE_FALLBACK_URL;
     })();
     const SCRIPT_CHANGELOG = [
+        {
+            version: '1.6.3',
+            date: '16.12.2026',
+            title: 'Мгновенный автоприём и постоянно активный сканер',
+            items: [
+                'Номер ячейки теперь озвучивается без слова «Ячейка»: при входе в приёмку и при каждом сканировании звучит только номер.',
+                'После сканирования последнего места заказа кнопка «Скачать АПП и принять» нажимается сразу, без задержки на окончание озвучки.',
+                'Поле сканера активируется сразу при входе в приёмку и остаётся активным после перерисовок; фокус у скрытого родного поля автоматически перехватывается.',
+                'Если сканер всё же отправил код в родное поле сайта, он тоже обрабатывается: ячейка озвучивается, а полный заказ сразу принимается.',
+                'Одноместный заказ принимается после первого сканирования, многоместный — после сканирования всех его мест; ручной ввод по-прежнему не озвучивается и не запускает автоприём.',
+                'Версия 1.6.3 — тестовая сборка; функции приёмки, выдачи, корзины, кассы и пакетов сохранены.'
+            ]
+        },
+        {
+            version: '1.6.2',
+            date: '16.12.2026',
+            title: 'Автоприём по сканеру и голосовая озвучка ячейки',
+            items: [
+                'В приёмке на баланс сканер теперь можно вести по позициям: каждое сканирование отмечает ровно одно место заказа.',
+                'Когда отсканированы все места заказа, автоматически нажимается «Скачать АПП и принять»; после загрузки страницы выбирается следующая свободная ячейка, и её номер сразу озвучивается.',
+                'При входе в приёмку голосом проговаривается номер активной ячейки, а в момент сканирования — ячейка, в которую принимается заказ.',
+                'Ручной ввод штрихкода не включает голосовую озвучку и не запускает автоприём — он работает как раньше.',
+                'Ввод сканера отличается от ручного по скорости набора: быстрая последовательность символов с Enter считается сканированием, обычный набор — ручным вводом.',
+                'Версия 1.6.2 — тестовая сборка; функции приёмки, выдачи, корзины, кассы и пакетов сохранены.'
+            ]
+        },
+        {
+            version: '1.6.1',
+            date: '16.12.2026',
+            title: 'Полное скрытие старого интерфейса до готовности нового',
+            items: [
+                'Загрузочный экран теперь создаётся в самой первой строке запуска — раньше всех остальных модулей и даже раньше мобильной разметки.',
+                'До готовности нового интерфейса скрыт не только body, но и все его дочерние элементы, шапка, подвал и боковое меню; старый интерфейс не может проступить через дочерние элементы.',
+                'Загрузочный экран удерживается до полной загрузки страницы, появления новой оболочки и завершения отложенных модулей, а затем плавно исчезает.',
+                'Проверено на реальном сайте с ранним внедрением скрипта: покадрово нет ни одного кадра со старым интерфейсом.',
+                'Версия 1.6.1 — исправление загрузки; функции приёмки, выдачи, корзины, кассы и пакетов сохранены.'
+            ]
+        },
+        {
+            version: '1.6',
+            date: '16.12.2026',
+            title: 'Загрузка без мелькания старого интерфейса',
+            items: [
+                'Исправлен запуск на самом раннем этапе загрузки: если html-элемент ещё не создан, скрипт больше не падает, а ждёт его появления и сразу показывает загрузочный экран.',
+                'Старая оболочка сайта скрыта с первого кадра: загрузочный экран создаётся раньше всех остальных модулей, а новая тема применяется до его снятия.',
+                'Загрузка проверена на настоящем сайте operator.multi-point.org под своей учётной записью: в покадровой записи нет ни одного кадра со старым интерфейсом — только экран загрузки и сразу новый дизайн.',
+                'В «Заказах в работе» иконки маркетплейсов теперь добавляются во все списки страницы («Просмотрено но не выдано» и «Просмотрено но не принято»).',
+                'Версия 1.6 — тестовая сборка; функции приёмки, выдачи, корзины, кассы и пакетов сохранены.'
+            ]
+        },
         {
             version: '1.5.5',
             date: '16.12.2026',
@@ -4365,6 +4447,9 @@
     let pendingHandoverCtx = null;
     let activeAcceptCell = normalizeCellName(GM.get('activeCellForNextOrder', null)) || null;
     let manualAcceptCell = false;
+    let autoAcceptInFlight = false;
+    let scannerSelecting = false;
+    let scannerAcceptResetTimer = null;
 
     function parseBodyParams(body) {
         const params = new URLSearchParams();
@@ -5074,6 +5159,200 @@
 
     // Передаём запрос в скрытое родное поле: сайт сам обработает
     // штрих-код, номер заказа или код полки.
+    function speechCellLabel(cell) {
+        const s = normalizeCellName(cell);
+        if (!s) return '';
+        return s.replace(/^(\d+)\s*([а-яёa-z]+)$/i, '$1 $2');
+    }
+
+    function speakAcceptCell(cell) {
+        const label = speechCellLabel(cell);
+        return new Promise(resolve => {
+            try {
+                const synth = (PAGE && PAGE.speechSynthesis) ||
+                    (typeof speechSynthesis !== 'undefined' ? speechSynthesis : null);
+                const Utterance = (PAGE && PAGE.SpeechSynthesisUtterance) ||
+                    (typeof SpeechSynthesisUtterance !== 'undefined' ? SpeechSynthesisUtterance : null);
+                if (!label || !synth || !Utterance || typeof synth.speak !== 'function') {
+                    resolve(false);
+                    return;
+                }
+                const u = new Utterance(label);
+                u.lang = 'ru-RU';
+                u.rate = 1.08;
+                u.pitch = 1;
+                u.volume = 1;
+                let done = false;
+                let fallback = null;
+                const finish = ok => {
+                    if (done) return;
+                    done = true;
+                    if (fallback) clearTimeout(fallback);
+                    resolve(ok);
+                };
+                u.onend = () => finish(true);
+                u.onerror = () => finish(false);
+                try {
+                    if (synth.speaking || synth.pending) synth.cancel();
+                } catch (e) { /* ignore */ }
+                fallback = setTimeout(() => finish(true), 1200);
+                synth.speak(u);
+            } catch (e) {
+                resolve(false);
+            }
+        });
+    }
+
+    function bindScannerInputTracker(input) {
+        if (!input || input.__mpScanTracker) return;
+        input.__mpScanTracker = true;
+        input.__mpScanTimes = [];
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.keyCode === 13) {
+                const times = input.__mpScanTimes || [];
+                const val = String(input.value || '').trim();
+                let scanned = false;
+                if (times.length >= 4 && val.length >= 4) {
+                    const span = times[times.length - 1] - times[0];
+                    const avg = times.length > 1 ? span / (times.length - 1) : 9999;
+                    scanned = span <= 1000 && avg <= 55;
+                }
+                input.__mpScanInfo = { scanned, query: val, chars: times.length, span: times.length > 1 ? times[times.length - 1] - times[0] : 0 };
+                input.__mpScanTimes = [];
+            } else if (e.key && e.key.length === 1) {
+                const now = performance.now();
+                const arr = input.__mpScanTimes || (input.__mpScanTimes = []);
+                if (arr.length && now - arr[arr.length - 1] > 150) arr.length = 0;
+                arr.push(now);
+            } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                input.__mpScanTimes = [];
+            }
+        }, true);
+    }
+
+    function focusScannerSearch(force) {
+        const s = document.getElementById('mp-list-search');
+        if (!s) return false;
+        const active = document.activeElement;
+        if (!force && active && active !== s) {
+            const allowed = active === document.body || active === document.documentElement ||
+                active.id === 'scan-input' ||
+                (active.closest && active.closest('.box-filter, .mp-native-hidden')) ||
+                (active.classList && active.classList.contains('mp-native-hidden'));
+            if (!allowed) return false;
+        }
+        try { s.focus({ preventScroll: true }); } catch (e) { try { s.focus(); } catch (e2) { /* ignore */ } }
+        return document.activeElement === s;
+    }
+
+    function completeScannedRow(row, cb) {
+        if (!row || !cb) return;
+        const boxes = row
+            ? Array.from(row.querySelectorAll('input[name^="parcels"], input[name^="packages"]')).filter(x => !x.disabled)
+            : [cb];
+        updateListCounter();
+        updateSelectedItemsList();
+        const rowItems = boxes.map(b => buildItemFromBarcode(scannerCheckboxBarcode(b))).filter(Boolean);
+        const choice = autoCellForBatch(rowItems, true);
+        if (choice && choice.mixed) {
+            showNotification('Крупногабаритные и обычные заказы принимаются отдельно', 'warn');
+            return;
+        }
+        const cell = activeAcceptCell || '';
+        const complete = boxes.length > 0 && boxes.every(b => b.checked);
+        speakAcceptCell(cell);
+        if (!complete || !cell) return;
+        autoAcceptInFlight = true;
+        showNotification(`✅ Заказ отсканирован полностью — принимаем в ячейку ${cell}`, 'ok');
+        if (!row.isConnected || !activeAcceptCell) {
+            autoAcceptInFlight = false;
+            return;
+        }
+        focusScannerSearch(true);
+        acceptShipment();
+        if (scannerAcceptResetTimer) clearTimeout(scannerAcceptResetTimer);
+        scannerAcceptResetTimer = setTimeout(() => {
+            autoAcceptInFlight = false;
+            scannerAcceptResetTimer = null;
+        }, 5000);
+    }
+
+    function handleNativeScannedQuery(query) {
+        if (!query || autoAcceptInFlight) return;
+        const cb = findScannerCheckbox(query);
+        if (!cb || !cb.checked) return;
+        const row = cb.closest('li');
+        if (row) {
+            try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* ignore */ }
+        }
+        completeScannedRow(row, cb);
+    }
+
+    function scannerCheckboxBarcode(cb) {
+        return String(cb.getAttribute('data-barcode') || cb.getAttribute('barcode') || cb.value || '').trim();
+    }
+
+    function scannerCheckboxParcelNumber(cb) {
+        return String(cb.getAttribute('data-parcel-number') || cb.getAttribute('parcel-number') || '').trim();
+    }
+
+    function findScannerCheckbox(query) {
+        const q = String(query || '').trim().toLowerCase();
+        if (!q) return null;
+        const boxes = Array.from(document.querySelectorAll(
+            '#content ul.list input[name^="parcels"], #content ul.list input[name^="packages"]'
+        )).filter(cb => !cb.disabled);
+        let cb = boxes.find(x => scannerCheckboxBarcode(x).toLowerCase() === q);
+        if (!cb) cb = boxes.find(x => scannerCheckboxParcelNumber(x).toLowerCase() === q);
+        if (!cb) cb = boxes.find(x => {
+            const b = scannerCheckboxBarcode(x).toLowerCase();
+            const n = scannerCheckboxParcelNumber(x).toLowerCase();
+            return (b && b.includes(q)) || (n && n.includes(q));
+        });
+        return cb || null;
+    }
+
+    function handleScannerShipmentQuery(query, input, mode) {
+        const clearAndFocus = () => {
+            if (!input) return;
+            input.value = '';
+            applyListFilter(mode);
+            input.focus({ preventScroll: true });
+        };
+        if (autoAcceptInFlight) {
+            showNotification('⏳ Принимаем заказ, подождите…', 'warn');
+            clearAndFocus();
+            return true;
+        }
+        const cb = findScannerCheckbox(query);
+        if (!cb) return false;
+        if (cb.checked) {
+            showNotification('⚠️ Место с таким штрихкодом уже отмечено ранее', 'warn');
+            clearAndFocus();
+            return true;
+        }
+
+        const row = cb.closest('li');
+        const boxes = row
+            ? Array.from(row.querySelectorAll('input[name^="parcels"], input[name^="packages"]')).filter(x => !x.disabled)
+            : [cb];
+
+        scannerSelecting = true;
+        try {
+            cb.checked = true;
+            cb.dispatchEvent(new Event('change', { bubbles: true }));
+        } finally {
+            scannerSelecting = false;
+        }
+
+        if (row) {
+            try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* ignore */ }
+        }
+        clearAndFocus();
+        completeScannedRow(row, cb);
+        return true;
+    }
+
     function forwardToNativeScan(query) {
         const scan = document.getElementById('scan-input') || document.querySelector('input[name="barcode"].search');
         if (!scan) return false;
@@ -5108,6 +5387,7 @@
         list.parentNode.insertBefore(bar, list);
 
         const search = bar.querySelector('#mp-list-search');
+        bindScannerInputTracker(search);
         search.addEventListener('input', () => applyListFilter(mode));
         search.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
@@ -5132,17 +5412,12 @@
 
         applyListFilter(mode);
 
-        // Родное поле поиска скрыто — ввод сканера должен попадать сюда.
-        // На телефоне не открываем экранную клавиатуру сразу при загрузке.
-        if (!isCompactLayout()) {
-            setTimeout(() => {
-                const s = bar.querySelector('#mp-list-search');
-                const a = document.activeElement;
-                const canFocus = !a || a === document.body || a.id === 'scan-input' ||
-                    (a.closest && a.closest('.box-filter'));
-                if (s && canFocus) s.focus({ preventScroll: true });
-            }, 250);
-        }
+        // Родное поле сканирования скрыто — сразу активируем наше поле,
+        // чтобы сканер работал с первой секунды и после перерисовок сайта.
+        focusScannerSearch(true);
+        [0, 60, 180, 400, 800, 1400, 2200, 3200].forEach(ms => {
+            setTimeout(() => focusScannerSearch(false), ms);
+        });
 
         return true;
     }
@@ -5156,17 +5431,27 @@
         });
     }
 
-    function getMarketplaceRows() {
+    function getMarketplaceLists() {
+        if (getRoute() === 'report/viewed') {
+            return Array.from(document.querySelectorAll('#content ul.list'));
+        }
         const list = getListElement();
-        if (!list) return [];
-        return Array.from(list.children).filter(el => {
-            if (el.tagName !== 'LI') return false;
-            if (el.classList.contains('mp-issue-group') || el.classList.contains('center')) return false;
-            if (el.querySelector('input[name^="parcels"], input[name^="packages"], input[name="storage[]"], input[name^="selected"]')) return true;
-            if (el.querySelector('.buttons')) return true;
-            const text = String(el.innerText || el.textContent || '');
-            return /(номер поставщика|отправитель|получатель|поставщик|заказ)\s*:/i.test(text);
+        return list ? [list] : [];
+    }
+
+    function getMarketplaceRows() {
+        const rows = [];
+        getMarketplaceLists().forEach(list => {
+            Array.from(list.children).forEach(el => {
+                if (el.tagName !== 'LI') return;
+                if (el.classList.contains('mp-issue-group') || el.classList.contains('center')) return;
+                const hasInput = !!el.querySelector('input[name^="parcels"], input[name^="packages"], input[name="storage[]"], input[name^="selected"]');
+                const hasButtons = !!el.querySelector('.buttons');
+                const text = String(el.innerText || el.textContent || '');
+                if (hasInput || hasButtons || /(номер поставщика|отправитель|получатель|поставщик|заказ)\s*:/i.test(text)) rows.push(el);
+            });
         });
+        return rows;
     }
 
     function boldRowValues(li) {
@@ -5336,7 +5621,12 @@
         if (!bar) return;
         const input = bar.querySelector('#mp-list-search');
         const query = (input.value || '').trim();
+        const scanInfo = input.__mpScanInfo || null;
+        input.__mpScanInfo = null;
         if (!query) return;
+        if (mode === 'shipment' && scanInfo && scanInfo.scanned) {
+            if (handleScannerShipmentQuery(query, input, mode)) return;
+        }
         const tokens = normText(query).split(/\s+/).filter(Boolean);
         const row = getListRows().find(li => rowMatches(li, tokens));
         if (!row) {
@@ -5521,6 +5811,21 @@
                 );
             }
         }
+        if (mode === 'shipment' && activeAcceptCell) {
+            setTimeout(() => {
+                if (acceptMode === 'shipment' && activeAcceptCell) speakAcceptCell(activeAcceptCell);
+            }, 60);
+        }
+        if (!document.__mpScanFocusRedirect) {
+            document.__mpScanFocusRedirect = true;
+            document.addEventListener('focusin', (e) => {
+                const t = e.target;
+                if (!t || t.id !== 'scan-input') return;
+                const s = document.getElementById('mp-list-search');
+                if (!s) return;
+                try { s.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
+            }, true);
+        }
 
         if (mode === 'shipment') {
             const st = document.createElement('style');
@@ -5566,6 +5871,7 @@
         const tryInit = () => {
             hideNativeAcceptanceSearch();
             const ok = ensureListToolbar(mode);
+            focusScannerSearch(false);
             enhanceMarketplaceRows();
             if (mode === 'storage') enhanceStorageRows();
             syncActiveCellFromNative();
@@ -5577,6 +5883,21 @@
                 scan.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter' || e.keyCode === 13) clearListFilter();
                 }, true);
+            }
+            if (scan && !scan.__mpNativeScanHook) {
+                scan.__mpNativeScanHook = true;
+                bindScannerInputTracker(scan);
+                scan.addEventListener('keydown', (e) => {
+                    if (e.key !== 'Enter' && e.keyCode !== 13) return;
+                    const info = scan.__mpScanInfo;
+                    scan.__mpScanInfo = null;
+                    if (!info || !info.scanned) return;
+                    const scanQuery = info.query || '';
+                    setTimeout(() => {
+                        handleNativeScannedQuery(scanQuery);
+                        focusScannerSearch(false);
+                    }, 0);
+                }, false);
             }
             return ok;
         };
@@ -5611,7 +5932,7 @@
         document.addEventListener('change', (e) => {
             const cb = e.target;
             if (!cb || !cb.matches || !cb.matches('#content input[name^="parcels"]')) return;
-            if (bulkSelecting) return;
+            if (bulkSelecting || scannerSelecting) return;
             updateSelectedItemsList();
             if (!cb.checked) return;
 
@@ -10729,11 +11050,12 @@
         const run = () => {
             try {
                 enhanceMarketplaceRows();
-                const list = getListElement();
-                if (list && !list.__mpViewedObserver) {
-                    list.__mpViewedObserver = new MutationObserver(run);
-                    list.__mpViewedObserver.observe(list, { childList: true });
-                }
+                document.querySelectorAll('#content ul.list').forEach(list => {
+                    if (!list.__mpViewedObserver) {
+                        list.__mpViewedObserver = new MutationObserver(run);
+                        list.__mpViewedObserver.observe(list, { childList: true });
+                    }
+                });
             } catch (e) {
                 console.warn('[MP] Иконки маркетплейсов в заказах в работе', e);
             }
@@ -13528,6 +13850,7 @@
     // непрозрачный загрузочный экран скрывает старый интерфейс сайта.
     let appStarted = false;
     let bootAttempts = 0;
+    let appStartFinishedAt = 0;
 
     function hasAppShell() {
         return !!(document.querySelector('#content') || document.querySelector('.box-category'));
@@ -13541,6 +13864,7 @@
         } catch (err) {
             console.error('[MultipointColor] Ошибка запуска:', err);
         }
+        appStartFinishedAt = Date.now();
         // В фоновой вкладке requestAnimationFrame может не сработать — таймер
         // гарантированно снимает загрузочный экран после построения темы.
         setTimeout(() => hideBootScreen(), 60);
