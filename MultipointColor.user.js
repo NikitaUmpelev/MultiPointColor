@@ -87,7 +87,7 @@
     // Ранний непрозрачный экран: сайт не успевает показать старый интерфейс
     // до того, как расширение построит свою тему.
     function ensureBootScreen() {
-        if (document.readyState !== 'loading' || document.getElementById('mp-boot-screen')) return;
+        if (document.getElementById('mp-boot-screen')) return;
         try {
             let bootPrefs = { theme: 'light', accent: '#5b5bd6' };
             try {
@@ -105,8 +105,13 @@
                 const bs = document.createElement('style');
                 bs.id = 'mp-boot-style';
                 bs.textContent = `
-                    html.mp-booting body { visibility: hidden !important; }
-                    html.mp-booting #container, html.mp-booting header, html.mp-booting footer { visibility: hidden !important; }
+                    html.mp-booting { background: ${bootDark ? '#070c16' : '#e9edf8'} !important; }
+                    html.mp-booting body { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+                    html.mp-booting body,
+                    html.mp-booting header,
+                    html.mp-booting footer,
+                    html.mp-booting #sidebar { visibility: hidden !important; }
+                    html.mp-booting #mp-boot-screen { visibility: visible !important; }
                     #mp-boot-screen {
                         position: fixed; inset: 0; z-index: 2147483647;
                         display: flex; align-items: center; justify-content: center;
@@ -159,10 +164,33 @@
         }
     }
 
-    function hideBootScreen() {
-        try { document.documentElement.classList.remove('mp-booting'); } catch (e) { /* ignore */ }
+    let bootHideTimer = null;
+    let bootHideAttempts = 0;
+
+    function isAppDesignReady() {
+        if (isLoginPage() || isOldDesign()) return true;
+        return !!(document.body && document.body.classList.contains('mp-custom-chrome'));
+    }
+
+    function hideBootScreen(force) {
+        const root = document.documentElement;
         const overlay = document.getElementById('mp-boot-screen');
-        if (!overlay) return;
+        if (!overlay) {
+            root.classList.remove('mp-booting');
+            return;
+        }
+        if (overlay.classList.contains('mp-boot-hide')) return;
+        if (!force && !isAppDesignReady() && bootHideAttempts < 80) {
+            bootHideAttempts++;
+            if (!bootHideTimer) {
+                bootHideTimer = setTimeout(() => {
+                    bootHideTimer = null;
+                    hideBootScreen();
+                }, 40);
+            }
+            return;
+        }
+        try { root.classList.remove('mp-booting'); } catch (e) { /* ignore */ }
         overlay.classList.add('mp-boot-hide');
         setTimeout(() => overlay.remove(), 180);
     }
@@ -13428,14 +13456,15 @@
         // Старый дизайн: оставляем сайт как есть, только кнопка возврата
         if (isOldDesign()) return;
 
+        if (document.body) document.body.classList.add('mp-custom-chrome');
         ensureThemeUI();
         installNetworkHooks();
+        initSiteChrome();
 
         if (moduleSettings.history) initBaseModule();
         else ensureBaseUI();
 
         initMainScreenTools();
-        initSiteChrome();
         // Необязательные модули запускаем после первых кадров: интерфейс
         // появляется быстрее, а снег и синхронизация не задерживают старт.
         setTimeout(() => { try { initNewYearMode(); } catch (e) { console.error('[MP] Новый год', e); } }, 260);
@@ -13472,8 +13501,8 @@
         }
         // В фоновой вкладке requestAnimationFrame может не сработать — таймер
         // гарантированно снимает загрузочный экран после построения темы.
-        setTimeout(hideBootScreen, 30);
-        requestAnimationFrame(() => requestAnimationFrame(hideBootScreen));
+        setTimeout(() => hideBootScreen(), 60);
+        requestAnimationFrame(() => requestAnimationFrame(() => hideBootScreen()));
     }
 
     function waitForAppAndStart() {
