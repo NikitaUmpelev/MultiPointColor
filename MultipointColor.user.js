@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         MultipointColor v.1.5 BETA
+// @name         MultipointColor v.1 BETA
 // @namespace    http://tampermonkey.net/
 // @version      1.5-beta
-// @description  MultipointColor v.1.5 BETA — тёмная и светлая тема, полноэкранная студия дизайна с живым предпросмотром, выбором акцента и скруглений, ускоренная загрузка без вспышки старого интерфейса, новогодний режим, приёмка, выдача, корзина, ячейки, история, касса, пакеты, база получателей, резервная копия, синхронизация через Яндекс Диск и адаптация для телефонов. Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
+// @description  MultipointColor v.1 BETA — тёмная и светлая тема, полноэкранная студия дизайна с живым предпросмотром, выбором и микшированием акцентов, скруглений, своим фоном с размытием, своими иконками маркетплейсов и управлением сезонной темой, ускоренная загрузка без вспышки старого интерфейса, новогодний режим, приёмка, выдача, корзина, ячейки, история, касса, пакеты, база получателей, резервная копия, синхронизация через Яндекс Диск и адаптация для телефонов. Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
 // @downloadURL  https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @updateURL    https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @match        https://operator.multi-point.org/*
@@ -173,7 +173,7 @@
     // 1. КОНСТАНТЫ, ХРАНИЛИЩЕ, ОБЩИЕ ХЕЛПЕРЫ
     // ============================================================
 
-    const SCRIPT_NAME = 'MultipointColor v.1.5 BETA';
+    const SCRIPT_NAME = 'MultipointColor v.1 BETA';
     const SCRIPT_VERSION = (() => {
         try {
             if (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) {
@@ -204,8 +204,14 @@
             items: [
                 'Слева сверху появилась панель оформления: ползунок светлой/тёмной темы и кнопка «Дизайн».',
                 'Кнопка «Дизайн» открывает полноэкранную студию с живым предпросмотром основных окон: приёмка, выдача, корзина и касса.',
-                'В студии можно выбрать один из готовых акцентов или свой цвет, а также изменить скругление карточек, панелей, кнопок и полей.',
-                'Настройки темы, акцента и скруглений сохраняются автоматически и применяются сразу после перезагрузки страницы.',
+                'В студии можно выбрать один из готовых акцентов или свой цвет, смешать два цвета в нужной пропорции и изменить скругление карточек, панелей, кнопок и полей.',
+                'Пункты меню в предпросмотре рабочие: «Приёмка», «Выдача», «Корзина», «Касса» и «Дополнительно» переключают содержимое по клику.',
+                'Добавлены свой фон рабочего стола с настройкой размытия и загрузка собственных иконок для каждого маркетплейса (WB, Ozon, Яндекс Маркет, Авито, Золотое яблоко, AliExpress, КГ и МП).',
+                'В дизайне появилась кнопка включения и отключения сезонной темы; она сразу скрывает или возвращает снег, снеговика, гирлянды и новогодний баннер.',
+                'Исправлена тёмная тема: убраны светлые подложки у «Итогов дня» и белые фоны вокруг иконок маркетплейсов, весь текст в строках стал читаемым.',
+                'Цвета акцентов больше не перекрашивают иконки маркетплейсов — используются только фирменные цвета или загруженные иконки.',
+                'Зимний пейзаж растягивается на весь экран и больше не обрывается по краям; снежинки летят по всей площади.',
+                'Настройки темы, цветов, фона, иконок и скруглений сохраняются автоматически и применяются сразу после изменения.',
                 'Ускорен запуск: критический экран загрузки учитывает выбранную тему, старый интерфейс скрыт до отрисовки нового, а необязательные модули запускаются после первых кадров.',
                 'Версия 1.5-beta — тестовая сборка с новой кастомизацией; функции приёмки, выдачи, корзины, кассы и пакетов сохранены.'
             ]
@@ -441,7 +447,20 @@
     // ============================================================
 
     const UI_PREFS_KEY = 'mp_ui_prefs';
-    const UI_DEFAULT_PREFS = { theme: 'light', accent: '#5b5bd6', radius: 16 };
+    const UI_DEFAULT_PREFS = {
+        theme: 'light', accent: '#5b5bd6', accent2: '#7c3aed', accentMix: 0, radius: 16,
+        icons: {}, backgroundImage: '', backgroundBlur: 0, seasonal: null
+    };
+    const UI_MP_ICONS = [
+        { key: 'wb', label: 'WB', title: 'Wildberries' },
+        { key: 'ozon', label: 'OZ', title: 'Ozon' },
+        { key: 'yandex', label: 'ЯМ', title: 'Яндекс Маркет' },
+        { key: 'avito', label: 'A', title: 'Авито' },
+        { key: 'goldapple', label: 'ЗЯ', title: 'Золотое яблоко' },
+        { key: 'aliexpress', label: 'Ali', title: 'AliExpress' },
+        { key: 'kg', label: 'КГ', title: 'Крупногабарит' },
+        { key: 'other', label: 'МП', title: 'Маркетплейс не определён' }
+    ];
     const UI_ACCENTS = [
         { name: 'Индиго', color: '#5b5bd6' },
         { name: 'Фиолет', color: '#7c3aed' },
@@ -499,16 +518,36 @@
         return uiRgbToHex([0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t));
     }
 
+    function uiIsSafeImageDataUrl(value) {
+        return /^data:image\/(png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(String(value || ''));
+    }
+
     function normalizeUiPrefs(raw) {
         const src = raw && typeof raw === 'object' ? raw : {};
         const theme = src.theme === 'dark' ? 'dark' : 'light';
         const accent = /^#[0-9a-f]{6}$/i.test(String(src.accent || ''))
             ? String(src.accent).toLowerCase()
             : UI_DEFAULT_PREFS.accent;
+        const accent2 = /^#[0-9a-f]{6}$/i.test(String(src.accent2 || ''))
+            ? String(src.accent2).toLowerCase()
+            : UI_DEFAULT_PREFS.accent2;
+        let accentMix = parseInt(src.accentMix, 10);
+        if (!Number.isFinite(accentMix)) accentMix = UI_DEFAULT_PREFS.accentMix;
+        accentMix = Math.max(0, Math.min(100, accentMix));
         let radius = parseInt(src.radius, 10);
         if (!Number.isFinite(radius)) radius = UI_DEFAULT_PREFS.radius;
         radius = Math.max(0, Math.min(24, radius));
-        return { theme, accent, radius };
+        const icons = {};
+        const srcIcons = src.icons && typeof src.icons === 'object' ? src.icons : {};
+        UI_MP_ICONS.forEach(({ key }) => {
+            if (uiIsSafeImageDataUrl(srcIcons[key])) icons[key] = String(srcIcons[key]);
+        });
+        const backgroundImage = uiIsSafeImageDataUrl(src.backgroundImage) ? String(src.backgroundImage) : '';
+        let backgroundBlur = parseInt(src.backgroundBlur, 10);
+        if (!Number.isFinite(backgroundBlur)) backgroundBlur = UI_DEFAULT_PREFS.backgroundBlur;
+        backgroundBlur = Math.max(0, Math.min(40, backgroundBlur));
+        const seasonal = src.seasonal === true ? true : (src.seasonal === false ? false : null);
+        return { theme, accent, accent2, accentMix, radius, icons, backgroundImage, backgroundBlur, seasonal };
     }
 
     function getUiPrefs() {
@@ -528,7 +567,7 @@
         if (!root) return prefs;
         const dark = prefs.theme === 'dark';
         const base = dark ? UI_THEME_DARK : UI_THEME_LIGHT;
-        const accent = prefs.accent;
+        const accent = uiMix(prefs.accent, prefs.accent2, prefs.accentMix / 100);
 
         Object.keys(base).forEach(name => root.style.setProperty(name, base[name]));
         root.style.setProperty('--mpc-primary', accent);
@@ -540,6 +579,19 @@
         root.style.setProperty('--mpc-radius', prefs.radius + 'px');
         root.style.setProperty('--mpc-radius-2', Math.max(0, prefs.radius - 4) + 'px');
         root.style.setProperty('--mpc-radius-3', Math.max(0, prefs.radius - 7) + 'px');
+        UI_MP_ICONS.forEach(({ key }) => {
+            const icon = prefs.icons[key];
+            root.style.setProperty('--mp-mp-icon-' + key, icon ? 'url("' + icon + '")' : 'none');
+            root.classList.toggle('mp-has-icon-' + key, !!icon);
+        });
+        if (prefs.backgroundImage) {
+            root.style.setProperty('--mpc-custom-bg', 'url("' + prefs.backgroundImage + '")');
+            root.classList.add('mp-has-custom-bg');
+        } else {
+            root.style.removeProperty('--mpc-custom-bg');
+            root.classList.remove('mp-has-custom-bg');
+        }
+        root.style.setProperty('--mpc-bg-blur', prefs.backgroundBlur + 'px');
         root.dataset.mpUiTheme = prefs.theme;
         root.dataset.mpUiAccent = accent;
         root.dataset.mpUiRadius = String(prefs.radius);
@@ -901,26 +953,32 @@
             #content ul.list > li.mp-mp-kg { --mp-color: #8d6e63; --mp-soft: rgba(141,110,99,.07); }
             #content ul.list > li.mp-mp-other { --mp-color: #94a3b8; --mp-soft: rgba(148,163,184,.06); }
 
-            #content ul.list > li.mp-mp-row > .image { display: flex; align-items: center; justify-content: center; }
+            #content ul.list > li.mp-mp-row > .image {
+                display: flex; align-items: center; justify-content: center;
+                background: transparent !important; border: none !important; box-shadow: none !important;
+                padding: 0 !important; width: auto !important; min-width: 40px; height: auto !important;
+                min-height: 40px; overflow: visible !important;
+            }
             #content ul.list > li.mp-mp-row > .image img,
             #content ul.list > li.mp-mp-row > .image > a { display: none !important; }
             .mp-mp-badge {
                 width: 40px; height: 40px; border-radius: 12px;
                 display: flex; align-items: center; justify-content: center;
-                background: var(--mp-color); color: #fff;
+                background: var(--mp-color); color: #fff; flex: 0 0 40px;
                 font: 800 12.5px/1 var(--mpc-font);
                 letter-spacing: -.02em; box-shadow: 0 3px 9px rgba(31,41,55,.16);
-                user-select: none;
+                user-select: none; background-repeat: no-repeat; background-position: center; background-size: contain;
+                overflow: hidden;
             }
             .mp-mp-badge::before { content: attr(data-label); }
-            .mp-mp-badge-wb { background: #cb11ab; font-size: 13px; }
-            .mp-mp-badge-ozon { background: #005bff; font-size: 12px; }
-            .mp-mp-badge-yandex { background: #ffcc00; color: #1a1a1a; font-size: 10.5px; }
-            .mp-mp-badge-avito { font-size: 17px; background: conic-gradient(#ff6163 0 25%, #00aaff 0 50%, #97cf26 0 75%, #965eeb 0); }
-            .mp-mp-badge-goldapple { background: #111; color: #b6d43a; font-size: 10.5px; }
-            .mp-mp-badge-aliexpress { background: linear-gradient(135deg, #ff5a5a, #ff9a3d); font-size: 10.5px; }
-            .mp-mp-badge-kg { background: #8d6e63; font-size: 12.5px; }
-            .mp-mp-badge-other { background: #94a3b8; font-size: 10.5px; }
+            .mp-mp-badge-wb { background-color: #cb11ab; color: #fff; font-size: 13px; }
+            .mp-mp-badge-ozon { background-color: #005bff; color: #fff; font-size: 12px; }
+            .mp-mp-badge-yandex { background-color: #ffcc00; color: #1a1a1a; font-size: 10.5px; }
+            .mp-mp-badge-avito { font-size: 17px; color: #fff; background-color: #965eeb; background-image: conic-gradient(#ff6163 0 25%, #00aaff 0 50%, #97cf26 0 75%, #965eeb 0); }
+            .mp-mp-badge-goldapple { background-color: #111; color: #b6d43a; font-size: 10.5px; }
+            .mp-mp-badge-aliexpress { background-color: #ff5a5a; color: #fff; background-image: linear-gradient(135deg, #ff5a5a, #ff9a3d); font-size: 10.5px; }
+            .mp-mp-badge-kg { background-color: #8d6e63; color: #fff; font-size: 12.5px; }
+            .mp-mp-badge-other { background-color: #94a3b8; color: #fff; font-size: 10.5px; }
             .mp-strong-value { font-weight: 700; color: var(--mpc-ink); }
             .mp-amount-value {
                 font-weight: 800 !important; font-size: 1.5em !important; line-height: 1.2;
@@ -2799,7 +2857,6 @@
             html.mp-newyear body.mp-custom-chrome {
                 isolation: isolate;
                 background:
-                    var(--mp-ny-hills, none) center bottom / 100% 150px no-repeat,
                     radial-gradient(900px 420px at 8% -8%, rgba(99, 102, 241, .11), transparent 60%),
                     radial-gradient(760px 380px at 100% 0%, rgba(14, 165, 233, .08), transparent 58%),
                     var(--mpc-bg) !important;
@@ -2807,12 +2864,13 @@
             }
             #mp-ny-scene,
             #mp-ny-snowman-layer {
-                position: fixed; right: -10px; bottom: 0; width: min(38vw, 560px);
-                line-height: 0; pointer-events: none; z-index: -1; display: none;
+                position: fixed; bottom: 0; line-height: 0; pointer-events: none; z-index: -1; display: none;
             }
+            #mp-ny-scene { inset: 0; width: 100vw; height: 100vh; right: 0; overflow: hidden; }
+            #mp-ny-snowman-layer { right: -10px; width: min(38vw, 560px); }
             html.mp-newyear #mp-ny-scene,
             html.mp-newyear #mp-ny-snowman-layer { display: block; }
-            #mp-ny-scene > svg,
+            #mp-ny-scene > svg { display: block; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
             #mp-ny-snowman-layer > svg { display: block; width: 100%; height: auto; overflow: visible; pointer-events: none; }
             #mp-ny-snowman { pointer-events: none; outline: none; -webkit-tap-highlight-color: transparent; }
             #mp-ny-snowman:focus-visible { filter: drop-shadow(0 0 4px rgba(91, 91, 214, .7)); }
@@ -2855,12 +2913,10 @@
             @media (max-width: 960px) {
                 html.mp-newyear body.mp-custom-chrome {
                     background:
-                        var(--mp-ny-hills, none) center bottom / 100% 110px no-repeat,
                         radial-gradient(900px 420px at 8% -8%, rgba(99, 102, 241, .11), transparent 60%),
                         var(--mpc-bg) !important;
                     background-attachment: fixed !important;
                 }
-                #mp-ny-scene,
                 #mp-ny-snowman-layer { right: -80px; width: 360px; }
             }
             @media (max-width: 640px) {
@@ -11168,7 +11224,7 @@
             <div class="mp-cart-main">
             <div class="mp-cart-top">
                 <div class="mp-cart-head">Выдача заказа ${escHtml(item.supplier || '')} № ${escHtml(item.parcel_number || '')}</div>
-                <div class="mp-cart-mp mp-mp-badge mp-mp-badge-${mpMeta.key}"
+                <div class="mp-cart-mp mp-mp-badge mp-mp-badge-${mpMeta.key}" data-mp="${mpMeta.key}"
                      data-label="${escHtml(mpMeta.label)}" title="${escHtml(mpTitle)}"
                      role="img" aria-label="${escHtml(mpMeta.title)}"></div>
             </div>
@@ -11943,53 +11999,56 @@
         'Пусть зимние дни будут снежными, а новости — только хорошими!',
         'Пусть работа приносит удовольствие, а выходные — отдых!'
     ];
-    const NEW_YEAR_LANDSCAPE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 560">
+    const NEW_YEAR_LANDSCAPE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMax slice">
   <defs>
     <radialGradient id="moonGlow" cx=".5" cy=".5" r=".5">
-      <stop offset="0" stop-color="#fff7d6" stop-opacity=".85"/>
+      <stop offset="0" stop-color="#fff7d6" stop-opacity=".9"/>
+      <stop offset=".45" stop-color="#fff7d6" stop-opacity=".32"/>
       <stop offset="1" stop-color="#fff7d6" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="nySkyTint" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1b3a" stop-opacity=".22"/>
+      <stop offset=".58" stop-color="#0b1b3a" stop-opacity="0"/>
+      <stop offset="1" stop-color="#bfdbfe" stop-opacity=".10"/>
+    </linearGradient>
+    <g id="nyPine">
+      <rect x="26" y="150" width="12" height="46" rx="4" fill="#7a5643"/>
+      <path d="M32 6 L58 62 L6 62 Z" fill="#2f6b55"/>
+      <path d="M32 42 L70 112 L-6 112 Z" fill="#2b5f4c"/>
+      <path d="M32 88 L84 164 L-20 164 Z" fill="#245441"/>
+      <path d="M32 6 L45 32 L37 29 L32 35 L26 29 L19 32 Z" fill="#ffffff" opacity=".9"/>
+      <path d="M32 42 L52 79 L42 75 L33 84 L24 76 L14 79 Z" fill="#ffffff" opacity=".8"/>
+      <path d="M32 88 L58 133 L47 128 L34 139 L21 129 L8 133 Z" fill="#ffffff" opacity=".72"/>
+    </g>
   </defs>
-  <circle cx="528" cy="88" r="96" fill="url(#moonGlow)"/>
-  <circle cx="528" cy="88" r="30" fill="#fff8dc" opacity=".92"/>
+  <rect width="1920" height="1080" fill="url(#nySkyTint)"/>
+  <circle cx="1630" cy="170" r="230" fill="url(#moonGlow)"/>
+  <circle cx="1630" cy="170" r="64" fill="#fff8dc" opacity=".95"/>
   <g fill="#ffffff">
-    <circle cx="376" cy="62" r="2" opacity=".7"/><circle cx="424" cy="128" r="1.6" opacity=".65"/>
-    <circle cx="468" cy="48" r="2.2" opacity=".75"/><circle cx="590" cy="150" r="1.8" opacity=".65"/>
-    <circle cx="356" cy="170" r="1.5" opacity=".55"/><circle cx="572" cy="42" r="1.6" opacity=".6"/>
-    <circle cx="110" cy="76" r="2.2" opacity=".45"/><circle cx="186" cy="140" r="1.6" opacity=".4"/>
-    <circle cx="70" cy="182" r="1.8" opacity=".35"/><circle cx="260" cy="96" r="1.8" opacity=".45"/>
+    <circle cx="86" cy="96" r="2.4" opacity=".55"/><circle cx="168" cy="188" r="1.8" opacity=".42"/>
+    <circle cx="252" cy="68" r="2.2" opacity=".52"/><circle cx="338" cy="152" r="1.7" opacity=".4"/>
+    <circle cx="472" cy="102" r="2.5" opacity=".55"/><circle cx="560" cy="212" r="1.6" opacity=".35"/>
+    <circle cx="662" cy="72" r="2" opacity=".45"/><circle cx="760" cy="168" r="1.7" opacity=".38"/>
+    <circle cx="846" cy="108" r="2.3" opacity=".5"/><circle cx="948" cy="52" r="1.6" opacity=".46"/>
+    <circle cx="1042" cy="184" r="2" opacity=".38"/><circle cx="1148" cy="88" r="2.2" opacity=".48"/>
+    <circle cx="1246" cy="156" r="1.8" opacity=".42"/><circle cx="1328" cy="64" r="2.4" opacity=".5"/>
+    <circle cx="1436" cy="122" r="1.6" opacity=".42"/><circle cx="1512" cy="46" r="2.2" opacity=".55"/>
+    <circle cx="1760" cy="118" r="2" opacity=".58"/><circle cx="1852" cy="64" r="2.4" opacity=".5"/>
+    <circle cx="1874" cy="236" r="1.8" opacity=".42"/><circle cx="1738" cy="300" r="1.5" opacity=".34"/>
+    <circle cx="1180" cy="264" r="1.7" opacity=".32"/><circle cx="710" cy="278" r="1.5" opacity=".3"/>
+    <circle cx="392" cy="258" r="1.8" opacity=".34"/><circle cx="138" cy="316" r="1.6" opacity=".3"/>
   </g>
-  <path d="M0 408 C112 362 218 372 318 402 C430 436 526 388 620 358 L620 560 L0 560 Z" fill="#dbeafe" opacity=".8"/>
-  <path d="M0 452 C120 420 228 434 332 456 C452 482 542 446 620 430 L620 560 L0 560 Z" fill="#e7f1ff" opacity=".95"/>
-  <g transform="translate(326 250) scale(.9)">
-    <rect x="26" y="150" width="12" height="46" rx="4" fill="#7a5643"/>
-    <path d="M32 6 L58 62 L6 62 Z" fill="#2f6b55"/>
-    <path d="M32 42 L70 112 L-6 112 Z" fill="#2b5f4c"/>
-    <path d="M32 88 L84 164 L-20 164 Z" fill="#245441"/>
-    <path d="M32 6 L45 32 L37 29 L32 35 L26 29 L19 32 Z" fill="#ffffff" opacity=".9"/>
-    <path d="M32 42 L52 79 L42 75 L33 84 L24 76 L14 79 Z" fill="#ffffff" opacity=".8"/>
-    <path d="M32 88 L58 133 L47 128 L34 139 L21 129 L8 133 Z" fill="#ffffff" opacity=".72"/>
-  </g>
-  <g transform="translate(522 286) scale(.78)">
-    <rect x="26" y="150" width="12" height="46" rx="4" fill="#7a5643"/>
-    <path d="M32 6 L58 62 L6 62 Z" fill="#2f6b55"/>
-    <path d="M32 42 L70 112 L-6 112 Z" fill="#2b5f4c"/>
-    <path d="M32 88 L84 164 L-20 164 Z" fill="#245441"/>
-    <path d="M32 6 L45 32 L37 29 L32 35 L26 29 L19 32 Z" fill="#ffffff" opacity=".9"/>
-    <path d="M32 42 L52 79 L42 75 L33 84 L24 76 L14 79 Z" fill="#ffffff" opacity=".8"/>
-    <path d="M32 88 L58 133 L47 128 L34 139 L21 129 L8 133 Z" fill="#ffffff" opacity=".72"/>
-  </g>
-  <g transform="translate(58 314) scale(.7)">
-    <rect x="26" y="150" width="12" height="46" rx="4" fill="#7a5643"/>
-    <path d="M32 6 L58 62 L6 62 Z" fill="#2f6b55"/>
-    <path d="M32 42 L70 112 L-6 112 Z" fill="#2b5f4c"/>
-    <path d="M32 88 L84 164 L-20 164 Z" fill="#245441"/>
-    <path d="M32 6 L45 32 L37 29 L32 35 L26 29 L19 32 Z" fill="#ffffff" opacity=".9"/>
-    <path d="M32 42 L52 79 L42 75 L33 84 L24 76 L14 79 Z" fill="#ffffff" opacity=".8"/>
-  </g>
-  <path d="M0 502 C136 474 252 492 372 512 C486 530 566 502 620 486 L620 560 L0 560 Z" fill="#f8fcff" opacity=".97"/>
-</svg>`;
-    const NEW_YEAR_SNOWMAN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 560">
+  <path d="M0 742 C210 678 424 688 640 738 C860 790 1070 720 1310 696 C1550 672 1754 710 1920 690 L1920 1080 L0 1080 Z" fill="#dbeafe" opacity=".5"/>
+  <path d="M0 828 C250 780 476 796 704 840 C924 882 1180 810 1440 798 C1660 788 1812 820 1920 800 L1920 1080 L0 1080 Z" fill="#dbeafe" opacity=".76"/>
+  <use href="#nyPine" transform="translate(62 694) scale(1.02)"/>
+  <use href="#nyPine" transform="translate(222 742) scale(.74)"/>
+  <use href="#nyPine" transform="translate(380 770) scale(.58)"/>
+  <use href="#nyPine" transform="translate(1456 724) scale(.86)"/>
+  <use href="#nyPine" transform="translate(1708 686) scale(1.06)"/>
+  <use href="#nyPine" transform="translate(1830 752) scale(.7)"/>
+  <path d="M0 922 C240 882 474 898 726 932 C984 968 1224 914 1484 908 C1692 904 1828 918 1920 910 L1920 1080 L0 1080 Z" fill="#e7f1ff" opacity=".95"/>
+  <path d="M0 996 C260 966 522 984 802 1006 C1084 1028 1344 990 1604 988 C1762 986 1858 994 1920 992 L1920 1080 L0 1080 Z" fill="#f8fcff" opacity=".98"/>
+</svg>`;    const NEW_YEAR_SNOWMAN_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 560">
   <g id="mp-ny-snowman" class="mp-ny-snowman" tabindex="0" role="button" aria-label="Снеговик — нажми, чтобы он подпрыгнул">
     <ellipse cx="438" cy="506" rx="64" ry="11" fill="#9fb9da" opacity=".32"/>
     <path d="M404 382 L366 356 M366 356 L351 365 M366 356 L358 339" stroke="#7b5b45" stroke-width="5" stroke-linecap="round" fill="none"/>
@@ -12038,6 +12097,10 @@
     let nySnowmanJumpTimer = null;
 
     function isNewYearSeason(date) {
+        let seasonalPref = null;
+        try { seasonalPref = getUiPrefs().seasonal; } catch (e) { /* ignore */ }
+        if (seasonalPref === false) return false;
+        if (seasonalPref === true) return true;
         const d = date instanceof Date ? date : new Date();
         if (isNaN(d.getTime())) return false;
         const month = d.getMonth();
@@ -12694,6 +12757,132 @@
             html[data-mp-ui-radius] .mp-cart-exec-all,
             html[data-mp-ui-radius] .mp-list-btn,
             html[data-mp-ui-radius] .mp-acc-btn { border-radius: var(--mpc-radius-3) !important; }
+
+            /* ---------- Исправления тёмной темы и левой колонки ---------- */
+            body.mp-custom-chrome #column-left .box {
+                width: auto !important; max-width: none !important; margin: 0 !important; padding: 0 !important;
+                background: transparent !important; border: none !important; box-shadow: none !important; border-radius: 0 !important;
+            }
+            body.mp-custom-chrome #column-left .box > .box-content { background: transparent !important; padding: 0 !important; border: none !important; box-shadow: none !important; }
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li.mp-issue-row,
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li.mp-inv-row {
+                background-color: var(--mpc-surface) !important; color: var(--mpc-ink) !important; border-color: var(--mpc-line) !important;
+            }
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li.mp-mp-row {
+                background-color: var(--mpc-surface) !important; color: var(--mpc-ink) !important;
+                border-top-color: var(--mpc-line) !important; border-right-color: var(--mpc-line) !important; border-bottom-color: var(--mpc-line) !important;
+            }
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li:not([class*="mp-"]) > div:not(.image):not(.buttons),
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li:not([class*="mp-"]) > div:not(.image):not(.buttons) div,
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li:not([class*="mp-"]) > div:not(.image):not(.buttons) span,
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li:not([class*="mp-"]) > div:not(.image):not(.buttons) b,
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li.mp-issue-row > div:not(.image):not(.buttons):not(.mp-issue-cell-big),
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li.mp-issue-row > div:not(.image):not(.buttons):not(.mp-issue-cell-big) div,
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li.mp-issue-row > div:not(.image):not(.buttons):not(.mp-issue-cell-big) span,
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li.mp-issue-row > div:not(.image):not(.buttons):not(.mp-issue-cell-big) b,
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li.mp-mp-row > div:not(.image):not(.buttons),
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li.mp-inv-row > div:not(.image):not(.buttons),
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li.mp-inv-row > div:not(.image):not(.buttons) div,
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li.mp-inv-row > div:not(.image):not(.buttons) span,
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li.mp-inv-row > div:not(.image):not(.buttons) b,
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li.mp-mp-row > div:not(.image):not(.buttons) div,
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li.mp-mp-row > div:not(.image):not(.buttons) span,
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li.mp-mp-row > div:not(.image):not(.buttons) b {
+                color: var(--mpc-ink) !important;
+            }
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li.mp-issue-row > .buttons button.cart { background: var(--mpc-surface-3) !important; color: var(--mpc-ink-2) !important; border-color: var(--mpc-line) !important; }
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome .box-data,
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome .box-data.group,
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome .info { background: var(--mpc-surface-2) !important; border-color: var(--mpc-line) !important; color: var(--mpc-ink) !important; }
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome .box-data label,
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome .box-data span { color: var(--mpc-ink-2) !important; }
+
+            /* ---------- Предпросмотр: рабочее меню и брендовые иконки ---------- */
+            .mp-prev-nav-item {
+                width: 100%; appearance: none; -webkit-appearance: none; text-align: left; cursor: pointer;
+                font-family: var(--mpc-font); transition: background .14s, border-color .14s, color .14s;
+            }
+            .mp-prev-nav-item:hover { background: var(--mpc-surface-2); border-color: var(--mpc-line); }
+            .mp-prev-nav-item:focus-visible { outline: 2px solid var(--mpc-primary); outline-offset: 2px; }
+            .mp-prev-mp { background: transparent; color: #fff; overflow: hidden; }
+            .mp-prev-cart-mp { background: transparent; color: #fff; overflow: hidden; }
+            .mp-prev-mp.mp-mp-badge-wb, .mp-prev-cart-mp.mp-mp-badge-wb { background-color: #cb11ab; color: #fff; }
+            .mp-prev-mp.mp-mp-badge-ozon, .mp-prev-cart-mp.mp-mp-badge-ozon { background-color: #005bff; color: #fff; }
+            .mp-prev-mp.mp-mp-badge-yandex, .mp-prev-cart-mp.mp-mp-badge-yandex { background-color: #ffcc00; color: #1a1a1a; }
+            .mp-prev-mp.mp-mp-badge-avito, .mp-prev-cart-mp.mp-mp-badge-avito { background-color: #965eeb; color: #fff; background-image: conic-gradient(#ff6163 0 25%, #00aaff 0 50%, #97cf26 0 75%, #965eeb 0); }
+            .mp-prev-mp.mp-mp-badge-goldapple, .mp-prev-cart-mp.mp-mp-badge-goldapple { background-color: #111; color: #b6d43a; }
+            .mp-prev-mp.mp-mp-badge-aliexpress, .mp-prev-cart-mp.mp-mp-badge-aliexpress { background-color: #ff5a5a; color: #fff; background-image: linear-gradient(135deg, #ff5a5a, #ff9a3d); }
+            .mp-prev-mp.mp-mp-badge-kg, .mp-prev-cart-mp.mp-mp-badge-kg { background-color: #8d6e63; color: #fff; }
+            .mp-prev-mp.mp-mp-badge-other, .mp-prev-cart-mp.mp-mp-badge-other { background-color: #94a3b8; color: #fff; }
+            .mp-prev-mp.mp-prev-more-ic { background-color: var(--mpc-surface-3); color: var(--mpc-ink); font-size: 14px; }
+            .mp-design-small-btn:disabled { opacity: .35; cursor: default; }
+
+            /* ---------- Настройки фона, микса, сезона и иконок ---------- */
+            .mp-design-sub { margin: 0 0 8px; font-size: 11px; line-height: 1.4; color: var(--mpc-ink-3); }
+            .mp-design-mix-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+            .mp-design-mix-row label { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--mpc-ink-2); }
+            .mp-design-mix-row input[type="color"] {
+                width: 38px; height: 30px; padding: 2px; border-radius: 8px; border: 1px solid var(--mpc-line);
+                background: var(--mpc-surface-2); cursor: pointer;
+            }
+            .mp-design-mix-meta { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--mpc-ink-3); }
+            .mp-design-mix-meta output { color: var(--mpc-ink); font-weight: 800; }
+            .mp-design-bg-preview {
+                height: 64px; margin-bottom: 8px; border-radius: 10px; border: 1px solid var(--mpc-line);
+                background-color: var(--mpc-surface-2); background-size: cover; background-position: center;
+                display: flex; align-items: center; justify-content: center; color: var(--mpc-ink-3);
+                font-size: 10px; overflow: hidden;
+            }
+            .mp-design-bg-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 8px; }
+            .mp-design-file {
+                position: relative; display: inline-flex; align-items: center; gap: 5px; padding: 8px 10px;
+                border: 1px solid var(--mpc-primary-line); border-radius: 9px; background: var(--mpc-primary-soft);
+                color: var(--mpc-primary-2); font: 700 11px/1 var(--mpc-font); cursor: pointer; overflow: hidden;
+            }
+            .mp-design-file input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+            .mp-design-small-btn {
+                border: 1px solid var(--mpc-line); border-radius: 9px; padding: 8px 10px;
+                background: var(--mpc-surface-2); color: var(--mpc-ink-2); font: 700 11px/1 var(--mpc-font); cursor: pointer;
+            }
+            .mp-design-small-btn:hover { border-color: var(--mpc-primary-line); color: var(--mpc-primary-2); background: var(--mpc-primary-soft); }
+            .mp-design-icons { display: grid; gap: 6px; max-height: 236px; overflow-y: auto; padding-right: 2px; }
+            .mp-design-icon-row {
+                display: flex; align-items: center; gap: 7px; padding: 5px 6px;
+                border: 1px solid var(--mpc-line); border-radius: 9px; background: var(--mpc-surface-2);
+            }
+            .mp-design-icon-row .mp-mp-badge { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px; font-size: 9px; }
+            .mp-design-icon-name { flex: 1 1 auto; min-width: 0; font-size: 10px; font-weight: 700; color: var(--mpc-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .mp-design-icon-row .mp-design-file { padding: 6px 7px; font-size: 10px; }
+            .mp-design-icon-row .mp-design-small-btn { padding: 6px 7px; font-size: 11px; }
+            .mp-design-season-status { margin-top: 7px; font-size: 11px; line-height: 1.4; color: var(--mpc-ink-3); }
+
+            /* ---------- Пользовательские иконки маркетплейсов ---------- */
+            ${UI_MP_ICONS.map(({ key }) => `
+            html.mp-has-icon-${key} .mp-mp-badge[data-mp="${key}"] {
+                background-image: var(--mp-mp-icon-${key}, none) !important;
+                background-color: transparent !important; background-size: contain !important;
+                background-repeat: no-repeat !important; background-position: center !important; box-shadow: none !important;
+            }
+            html.mp-has-icon-${key} .mp-mp-badge[data-mp="${key}"]::before { content: '' !important; }
+            `).join('')}
+
+            /* ---------- Пользовательский фон рабочего стола ---------- */
+            html.mp-has-custom-bg body.mp-custom-chrome {
+                isolation: isolate; background: transparent !important;
+            }
+            html.mp-has-custom-bg body.mp-custom-chrome::before {
+                content: ''; position: fixed; inset: -48px; z-index: -1; pointer-events: none;
+                background-image: var(--mpc-custom-bg, none); background-size: cover; background-position: center;
+                background-repeat: no-repeat; filter: blur(var(--mpc-bg-blur, 0px)); transform: scale(1.04);
+            }
+            html.mp-has-custom-bg .mp-prev-app { position: relative; }
+            html.mp-has-custom-bg .mp-prev-app::before {
+                content: ''; position: absolute; inset: -16px; z-index: 0; pointer-events: none;
+                background-image: var(--mpc-custom-bg, none); background-size: cover; background-position: center;
+                filter: blur(var(--mpc-bg-blur, 0px));
+            }
+            html.mp-has-custom-bg .mp-prev-app > * { position: relative; z-index: 1; }
+            html.mp-has-custom-bg .mp-prev-side { background: var(--mpc-bg); }
         `;
         (document.head || document.documentElement).appendChild(st);
     }
@@ -12738,6 +12927,64 @@
         if (btn) btn.title = 'Дизайн: тема, акцент и скругления';
     }
 
+    function previewMpBadge(key, cls) {
+        const meta = UI_MP_ICONS.find(item => item.key === key) || UI_MP_ICONS[UI_MP_ICONS.length - 1];
+        return `<span class="${cls} mp-mp-badge mp-mp-badge-${meta.key}" data-mp="${meta.key}" data-label="${escAttr(meta.label)}"></span>`;
+    }
+
+    function uiReadDesignFile(file, maxW, maxH, mime, quality) {
+        return new Promise((resolve, reject) => {
+            if (!file || !/^image\/(png|jpe?g|webp|gif)$/i.test(file.type || '')) {
+                reject(new Error('format'));
+                return;
+            }
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error('read'));
+            reader.onload = () => {
+                const raw = String(reader.result || '');
+                if (!uiIsSafeImageDataUrl(raw)) {
+                    reject(new Error('data'));
+                    return;
+                }
+                const img = new Image();
+                img.onerror = () => reject(new Error('image'));
+                img.onload = () => {
+                    try {
+                        const w = img.naturalWidth || img.width;
+                        const h = img.naturalHeight || img.height;
+                        if (!w || !h) {
+                            reject(new Error('size'));
+                            return;
+                        }
+                        const scale = Math.min(1, maxW / w, maxH / h);
+                        const cw = Math.max(1, Math.round(w * scale));
+                        const ch = Math.max(1, Math.round(h * scale));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = cw;
+                        canvas.height = ch;
+                        const ctx = canvas.getContext('2d');
+                        if (!ctx) {
+                            resolve(raw);
+                            return;
+                        }
+                        ctx.drawImage(img, 0, 0, cw, ch);
+                        const out = canvas.toDataURL(mime, quality);
+                        resolve(uiIsSafeImageDataUrl(out) ? out : raw);
+                    } catch (e) {
+                        reject(e);
+                    }
+                };
+                img.src = raw;
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    function setDesignMediaStatus(text) {
+        const el = document.getElementById('mp-design-media-status');
+        if (el) el.textContent = text || '';
+    }
+
     function ensureDesignStudio() {
         if (document.getElementById('mp-design-modal')) return;
         const modal = document.createElement('div');
@@ -12746,9 +12993,9 @@
             <div class="mp-design-shell" role="dialog" aria-modal="true" aria-labelledby="mp-design-title">
                 <div class="mp-design-header">
                     <div>
-                        <div class="mp-design-kicker">MultipointColor 1.5</div>
+                        <div class="mp-design-kicker">MultipointColor v.1 BETA</div>
                         <h2 id="mp-design-title">Дизайн и оформление</h2>
-                        <p>Меняйте тему, цвет акцента и скругления — предпросмотр обновляется сразу.</p>
+                        <p>Настраивайте тему, цвета, фон и иконки маркетплейсов — изменения применяются сразу.</p>
                     </div>
                     <div class="mp-design-header-actions">
                         <button type="button" class="mp-design-btn" id="mp-design-reset">Сбросить</button>
@@ -12770,21 +13017,49 @@
                             <label class="mp-design-color-row">Свой цвет <input type="color" id="mp-design-custom-color" value="#5b5bd6"></label>
                         </div>
                         <div class="mp-design-section">
+                            <h3>Микширование цветов</h3>
+                            <div class="mp-design-mix-row">
+                                <label>Основной <input type="color" id="mp-design-mix-a" value="#5b5bd6"></label>
+                                <label>Второй <input type="color" id="mp-design-mix-b" value="#7c3aed"></label>
+                            </div>
+                            <input type="range" class="mp-design-range" id="mp-design-mix" min="0" max="100" step="1" value="0" aria-label="Доля второго цвета">
+                            <div class="mp-design-mix-meta"><span>Только основной</span><output id="mp-design-mix-val">0%</output><span>Только второй</span></div>
+                        </div>
+                        <div class="mp-design-section">
                             <h3>Скругление</h3>
                             <input type="range" class="mp-design-range" id="mp-design-radius" min="0" max="24" step="1" value="16">
                             <div class="mp-design-range-meta"><span>Острые углы</span><output id="mp-design-radius-val">16 px</output><span>Мягкие</span></div>
                         </div>
-                        <div class="mp-design-note">Настройки сохраняются автоматически. Они применятся к панелям, карточкам, кнопкам, полям и модальным окнам.</div>
+                        <div class="mp-design-section">
+                            <h3>Сезонная тема</h3>
+                            <div class="mp-design-seg" id="mp-design-season-seg">
+                                <button type="button" data-seasonal="on">Включить</button>
+                                <button type="button" data-seasonal="off">Отключить</button>
+                            </div>
+                            <div class="mp-design-season-status" id="mp-design-season-status"></div>
+                        </div>
+                        <div class="mp-design-section">
+                            <h3>Свой фон</h3>
+                            <div class="mp-design-bg-preview" id="mp-design-bg-preview">Фон не выбран</div>
+                            <div class="mp-design-bg-actions">
+                                <label class="mp-design-file">Выбрать фото<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" id="mp-design-bg-upload"></label>
+                                <button type="button" class="mp-design-small-btn" id="mp-design-bg-remove">Убрать</button>
+                            </div>
+                            <input type="range" class="mp-design-range" id="mp-design-bg-blur" min="0" max="40" step="1" value="0" aria-label="Размытие фона">
+                            <div class="mp-design-range-meta"><span>Без размытия</span><output id="mp-design-bg-blur-val">0 px</output><span>Сильное</span></div>
+                        </div>
+                        <div class="mp-design-section">
+                            <h3>Иконки маркетплейсов</h3>
+                            <div class="mp-design-sub">Свои PNG, JPG, WebP или GIF. Если иконка не загружена, остаётся фирменный цвет.</div>
+                            <div class="mp-design-icons" id="mp-design-icons"></div>
+                        </div>
+                        <div class="mp-design-note">Настройки сохраняются автоматически. Тема, цвета, фон и иконки применяются к панелям, карточкам, кнопкам и полям.</div>
+                        <div class="mp-design-season-status" id="mp-design-media-status"></div>
                     </aside>
                     <main class="mp-design-preview">
                         <div class="mp-design-preview-top">
                             <span class="mp-design-preview-title">👀 Живой предпросмотр</span>
-                            <div class="mp-design-tabs" id="mp-design-tabs">
-                                <button type="button" data-preview="accept">Приёмка</button>
-                                <button type="button" data-preview="issue">Выдача</button>
-                                <button type="button" data-preview="cart">Корзина</button>
-                                <button type="button" data-preview="cash">Касса</button>
-                            </div>
+                            <span class="mp-design-sub" style="margin:0;">Нажимайте пункты меню слева</span>
                         </div>
                         <div class="mp-design-stage" id="mp-design-preview-stage"></div>
                     </main>
@@ -12826,6 +13101,27 @@
             renderDesignStudio();
         };
 
+        modal.querySelector('#mp-design-mix-a').oninput = e => {
+            const prefs = getUiPrefs();
+            prefs.accent = e.target.value;
+            saveUiPrefs(prefs);
+            renderDesignStudio();
+        };
+
+        modal.querySelector('#mp-design-mix-b').oninput = e => {
+            const prefs = getUiPrefs();
+            prefs.accent2 = e.target.value;
+            saveUiPrefs(prefs);
+            renderDesignStudio();
+        };
+
+        modal.querySelector('#mp-design-mix').oninput = e => {
+            const prefs = getUiPrefs();
+            prefs.accentMix = Number(e.target.value);
+            saveUiPrefs(prefs);
+            renderDesignStudio();
+        };
+
         modal.querySelector('#mp-design-radius').oninput = e => {
             const prefs = getUiPrefs();
             prefs.radius = Number(e.target.value);
@@ -12833,13 +13129,87 @@
             renderDesignStudio();
         };
 
+        modal.querySelectorAll('#mp-design-season-seg [data-seasonal]').forEach(btn => {
+            btn.onclick = () => {
+                const prefs = getUiPrefs();
+                prefs.seasonal = btn.dataset.seasonal === 'on';
+                saveUiPrefs(prefs);
+                try { syncNewYearUi(); } catch (err) { console.warn('[MP] Сезонная тема', err); }
+                renderDesignStudio();
+            };
+        });
+
+        modal.querySelector('#mp-design-bg-upload').onchange = e => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            setDesignMediaStatus('Загружаем фон…');
+            uiReadDesignFile(file, 1920, 1080, 'image/jpeg', 0.86).then(dataUrl => {
+                const prefs = getUiPrefs();
+                prefs.backgroundImage = dataUrl;
+                saveUiPrefs(prefs);
+                setDesignMediaStatus('Фон установлен.');
+                renderDesignStudio();
+            }).catch(() => {
+                setDesignMediaStatus('Не удалось загрузить фон. Подойдут PNG, JPG, WebP или GIF.');
+            });
+        };
+
+        modal.querySelector('#mp-design-bg-remove').onclick = () => {
+            const prefs = getUiPrefs();
+            prefs.backgroundImage = '';
+            saveUiPrefs(prefs);
+            setDesignMediaStatus('Фон убран.');
+            renderDesignStudio();
+        };
+
+        modal.querySelector('#mp-design-bg-blur').oninput = e => {
+            const prefs = getUiPrefs();
+            prefs.backgroundBlur = Number(e.target.value);
+            saveUiPrefs(prefs);
+            const out = modal.querySelector('#mp-design-bg-blur-val');
+            if (out) out.textContent = prefs.backgroundBlur + ' px';
+        };
+
+        modal.querySelector('#mp-design-icons').addEventListener('change', e => {
+            const input = e.target.closest('[data-icon-upload]');
+            if (!input) return;
+            const key = input.dataset.iconUpload;
+            const file = input.files && input.files[0];
+            if (!key || !file) return;
+            setDesignMediaStatus('Загружаем иконку…');
+            uiReadDesignFile(file, 128, 128, 'image/png', 0.92).then(dataUrl => {
+                const prefs = getUiPrefs();
+                prefs.icons = Object.assign({}, prefs.icons, { [key]: dataUrl });
+                saveUiPrefs(prefs);
+                setDesignMediaStatus('Иконка установлена.');
+                renderDesignStudio();
+            }).catch(() => {
+                setDesignMediaStatus('Не удалось загрузить иконку. Подойдут PNG, JPG, WebP или GIF.');
+            });
+        });
+
+        modal.querySelector('#mp-design-icons').addEventListener('click', e => {
+            const btn = e.target.closest('[data-icon-reset]');
+            if (!btn) return;
+            const key = btn.dataset.iconReset;
+            const prefs = getUiPrefs();
+            const nextIcons = Object.assign({}, prefs.icons);
+            delete nextIcons[key];
+            prefs.icons = nextIcons;
+            saveUiPrefs(prefs);
+            setDesignMediaStatus('Возвращена стандартная иконка.');
+            renderDesignStudio();
+        });
+
         modal.querySelector('#mp-design-reset').onclick = () => {
             saveUiPrefs(UI_DEFAULT_PREFS);
+            try { syncNewYearUi(); } catch (err) { console.warn('[MP] Сезонная тема', err); }
+            setDesignMediaStatus('');
             renderDesignStudio();
         };
 
         modal.querySelector('#mp-design-close').onclick = closeDesignStudio;
-        modal.querySelector('#mp-design-tabs').addEventListener('click', e => {
+        modal.querySelector('#mp-design-preview-stage').addEventListener('click', e => {
             const btn = e.target.closest('[data-preview]');
             if (!btn) return;
             designPreviewTab = btn.dataset.preview || 'accept';
@@ -12859,6 +13229,7 @@
         if (!modal) return;
         modal.classList.add('mp-design-open');
         document.body.classList.add('mp-design-open');
+        setDesignMediaStatus('');
         renderDesignStudio();
     }
 
@@ -12888,7 +13259,7 @@
                 <div class="mp-prev-card">
                     <div class="mp-prev-cart-top">
                         <div><b>Выдача заказа PVZ ДонКлик № 544697-1 товаров</b><small>Ячейка: 5 · Мест: 2 · Сумма: 319,00 ₽</small></div>
-                        <span class="mp-prev-cart-mp">WB</span>
+                        ${previewMpBadge('wb', 'mp-prev-cart-mp')}
                     </div>
                     <div class="mp-prev-cart-meta"><span><b>Получатель:</b> Гусакова Анастасия</span><span><b>Телефон:</b> +7 949 332-08-74</span><span><b>Маркетплейс:</b> Wildberries</span><span><b>Оплата:</b> наличные</span></div>
                     <div class="mp-prev-grid" style="margin-top:11px;"><span>Сотрудник</span><span>Сво</span><span>Флаер</span><span>Отказ</span><span>ЯМ</span><span>Бесплатный Ozon</span></div>
@@ -12917,13 +13288,22 @@
                     </table>
                 </div>`;
         }
+        if (tab === 'more') {
+            return `
+                <div class="mp-prev-card">
+                    <div class="mp-prev-head"><div><h3>Дополнительно</h3><p>Продажа пакетов, база получателей, резервная копия и хранение</p></div><span class="mp-prev-chip">Меню</span></div>
+                    <div class="mp-prev-order"><span class="mp-prev-mp mp-prev-more-ic">📦</span><div><b>Продажа пакетов</b><span>Оформление и оплата пакетов</span></div><em>Открыть</em></div>
+                    <div class="mp-prev-order"><span class="mp-prev-mp mp-prev-more-ic">👥</span><div><b>База получателей</b><span>Поиск и история получателей</span></div><em>Открыть</em></div>
+                    <div class="mp-prev-order"><span class="mp-prev-mp mp-prev-more-ic">💾</span><div><b>Резервная копия</b><span>Сохранение данных расширения</span></div><em>Открыть</em></div>
+                </div>`;
+        }
         return `
             <div class="mp-prev-card">
                 <div class="mp-prev-head"><div><h3>Приём заказов у курьера</h3><p>Сегодня · 14 заказов · 28 мест</p></div><span class="mp-prev-chip">14</span></div>
                 <div class="mp-prev-search">🔍 Поиск: получатель, номер заказа, штрих-код…</div>
-                <div class="mp-prev-order"><span class="mp-prev-mp">WB</span><div><b>544697-1 товаров</b><span>Гусакова Анастасия · 319 ₽</span></div><em>Ячейка 5</em></div>
-                <div class="mp-prev-order"><span class="mp-prev-mp" style="background:#005bff;">OZ</span><div><b>543493-1 товаров</b><span>Звягинцева Наталья · 284 ₽</span></div><em>Ячейка 2</em></div>
-                <div class="mp-prev-order"><span class="mp-prev-mp" style="background:#ffcc00;color:#1a1a1a;">ЯМ</span><div><b>541729-1 товаров</b><span>Куроедова Оксана · 113 ₽</span></div><em>Ячейка 1</em></div>
+                <div class="mp-prev-order">${previewMpBadge('wb', 'mp-prev-mp')}<div><b>544697-1 товаров</b><span>Гусакова Анастасия · 319 ₽</span></div><em>Ячейка 5</em></div>
+                <div class="mp-prev-order">${previewMpBadge('ozon', 'mp-prev-mp')}<div><b>543493-1 товаров</b><span>Звягинцева Наталья · 284 ₽</span></div><em>Ячейка 2</em></div>
+                <div class="mp-prev-order">${previewMpBadge('yandex', 'mp-prev-mp')}<div><b>541729-1 товаров</b><span>Куроедова Оксана · 113 ₽</span></div><em>Ячейка 1</em></div>
                 <div class="mp-prev-btns"><button type="button" class="mp-prev-btn blue">Скачать АПП и принять</button><button type="button" class="mp-prev-btn">Выбрать ячейку</button></div>
             </div>`;
     }
@@ -12941,14 +13321,61 @@
         });
         const custom = modal.querySelector('#mp-design-custom-color');
         if (custom && document.activeElement !== custom) custom.value = prefs.accent;
+        const mixA = modal.querySelector('#mp-design-mix-a');
+        if (mixA && document.activeElement !== mixA) mixA.value = prefs.accent;
+        const mixB = modal.querySelector('#mp-design-mix-b');
+        if (mixB && document.activeElement !== mixB) mixB.value = prefs.accent2;
+        const mixRange = modal.querySelector('#mp-design-mix');
+        if (mixRange) mixRange.value = String(prefs.accentMix);
+        const mixOut = modal.querySelector('#mp-design-mix-val');
+        if (mixOut) mixOut.textContent = prefs.accentMix + '%';
         const range = modal.querySelector('#mp-design-radius');
         if (range) range.value = String(prefs.radius);
         const out = modal.querySelector('#mp-design-radius-val');
         if (out) out.textContent = prefs.radius + ' px';
 
-        modal.querySelectorAll('#mp-design-tabs [data-preview]').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.preview === designPreviewTab);
-        });
+        const seasonOn = modal.querySelector('#mp-design-season-seg [data-seasonal="on"]');
+        const seasonOff = modal.querySelector('#mp-design-season-seg [data-seasonal="off"]');
+        let seasonActive = false;
+        try { seasonActive = isNewYearSeason(); } catch (e) { seasonActive = false; }
+        if (seasonOn) seasonOn.classList.toggle('active', prefs.seasonal !== false && seasonActive);
+        if (seasonOff) seasonOff.classList.toggle('active', prefs.seasonal === false);
+        const seasonStatus = modal.querySelector('#mp-design-season-status');
+        if (seasonStatus) {
+            if (prefs.seasonal === false) seasonStatus.textContent = 'Сезонная тема отключена. Снег, баннер и украшения скрыты.';
+            else if (prefs.seasonal === true) seasonStatus.textContent = 'Сезонная тема включена принудительно и работает в любой день года.';
+            else seasonStatus.textContent = seasonActive
+                ? 'Сейчас сезонная тема включена автоматически (1 декабря — 31 января).'
+                : 'Сейчас вне сезона. Можно включить сезонную тему вручную.';
+        }
+
+        const bgPreview = modal.querySelector('#mp-design-bg-preview');
+        if (bgPreview) {
+            if (prefs.backgroundImage) {
+                bgPreview.style.backgroundImage = 'url("' + prefs.backgroundImage + '")';
+                bgPreview.textContent = '';
+            } else {
+                bgPreview.style.backgroundImage = '';
+                bgPreview.textContent = 'Фон не выбран';
+            }
+        }
+        const bgBlur = modal.querySelector('#mp-design-bg-blur');
+        if (bgBlur) bgBlur.value = String(prefs.backgroundBlur);
+        const bgBlurOut = modal.querySelector('#mp-design-bg-blur-val');
+        if (bgBlurOut) bgBlurOut.textContent = prefs.backgroundBlur + ' px';
+
+        const iconsHost = modal.querySelector('#mp-design-icons');
+        if (iconsHost) {
+            iconsHost.innerHTML = UI_MP_ICONS.map(({ key, label, title }) => {
+                const has = !!prefs.icons[key];
+                return `<div class="mp-design-icon-row" data-key="${key}">
+                    <span class="mp-mp-badge mp-mp-badge-${key}" data-mp="${key}" data-label="${escAttr(label)}"></span>
+                    <span class="mp-design-icon-name" title="${escAttr(title)}">${escAttr(title)}</span>
+                    <label class="mp-design-file">${has ? 'Заменить' : 'Своя'}<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-icon-upload="${key}"></label>
+                    <button type="button" class="mp-design-small-btn" data-icon-reset="${key}"${has ? '' : ' disabled'} title="Вернуть стандартную иконку">↺</button>
+                </div>`;
+            }).join('');
+        }
 
         const stage = modal.querySelector('#mp-design-preview-stage');
         if (!stage) return;
@@ -12959,7 +13386,7 @@
             ['cash', '💰', 'Касса'],
             ['more', '⚙', 'Дополнительно']
         ].map(([key, icon, label]) =>
-            `<div class="mp-prev-nav-item${key === designPreviewTab ? ' active' : ''}"><b>${icon}</b>${label}</div>`
+            `<button type="button" class="mp-prev-nav-item${key === designPreviewTab ? ' active' : ''}" data-preview="${key}"><b>${icon}</b>${label}</button>`
         ).join('');
         stage.innerHTML = `
             <div class="mp-prev-app">
@@ -12973,7 +13400,6 @@
                 </div>
             </div>`;
     }
-
     // ============================================================
     // 16. ЗАПУСК
     // ============================================================
