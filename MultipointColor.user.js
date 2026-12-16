@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         MultipointColor v.1 BETA
+// @name         MultipointColor v.1.5 BETA
 // @namespace    http://tampermonkey.net/
-// @version      1.4.15-beta
-// @description  MultipointColor v.1 BETA — стабильная версия 1.4.15-beta с новогодним режимом (1 декабря — 31 января), снегом на кнопках, зимним пейзажем и интерактивным снеговиком: единый светлый интерфейс для кабинета ПВЗ — приёмка, выдача, ячейки, история, полноэкранная касса, пакеты, база получателей, резервная копия, импорт, перенос данных старого скрипта, синхронизация через Яндекс Диск, обновление с GitHub и адаптация для телефонов (Android и iPhone). Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
+// @version      1.5-beta
+// @description  MultipointColor v.1.5 BETA — тёмная и светлая тема, полноэкранная студия дизайна с живым предпросмотром, выбором акцента и скруглений, ускоренная загрузка без вспышки старого интерфейса, новогодний режим, приёмка, выдача, корзина, ячейки, история, касса, пакеты, база получателей, резервная копия, синхронизация через Яндекс Диск и адаптация для телефонов. Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
 // @downloadURL  https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @updateURL    https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @match        https://operator.multi-point.org/*
@@ -89,40 +89,56 @@
     function ensureBootScreen() {
         if (document.readyState !== 'loading' || document.getElementById('mp-boot-screen')) return;
         try {
+            let bootPrefs = { theme: 'light', accent: '#5b5bd6' };
+            try {
+                if (typeof GM_getValue === 'function') {
+                    const saved = GM_getValue('mp_ui_prefs', null);
+                    if (saved && typeof saved === 'object') bootPrefs = saved;
+                }
+            } catch (e) { /* читаем тему без блокировки загрузки */ }
+            const bootDark = bootPrefs.theme === 'dark';
+            const bootAccent = /^#[0-9a-f]{6}$/i.test(String(bootPrefs.accent || '')) ? bootPrefs.accent : '#5b5bd6';
             document.documentElement.classList.add('mp-booting');
+            document.documentElement.dataset.mpUiTheme = bootDark ? 'dark' : 'light';
+
             if (!document.getElementById('mp-boot-style')) {
                 const bs = document.createElement('style');
                 bs.id = 'mp-boot-style';
                 bs.textContent = `
                     html.mp-booting body { visibility: hidden !important; }
+                    html.mp-booting #container, html.mp-booting header, html.mp-booting footer { visibility: hidden !important; }
                     #mp-boot-screen {
                         position: fixed; inset: 0; z-index: 2147483647;
                         display: flex; align-items: center; justify-content: center;
-                        background: radial-gradient(900px 560px at 50% 18%, #ffffff 0%, #f4f6fb 58%, #e9edf8 100%);
+                        background: ${bootDark
+                            ? 'radial-gradient(900px 560px at 50% 18%, #16233a 0%, #0b1220 58%, #070c16 100%)'
+                            : 'radial-gradient(900px 560px at 50% 18%, #ffffff 0%, #f4f6fb 58%, #e9edf8 100%)'};
                         font-family: "Segoe UI", "Inter", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
-                        opacity: 1; transition: opacity .22s ease;
+                        opacity: 1; transition: opacity .16s ease;
                     }
                     #mp-boot-screen.mp-boot-hide { opacity: 0; pointer-events: none; }
                     .mp-boot-card {
                         display: flex; flex-direction: column; align-items: center; gap: 13px;
                         padding: 34px 44px; border-radius: 24px;
-                        background: rgba(255,255,255,.86); border: 1px solid #e3e8f2;
-                        box-shadow: 0 24px 70px rgba(40,50,90,.12); backdrop-filter: blur(10px);
+                        background: ${bootDark ? 'rgba(18,28,47,.88)' : 'rgba(255,255,255,.86)'};
+                        border: 1px solid ${bootDark ? '#2a3b56' : '#e3e8f2'};
+                        box-shadow: ${bootDark ? '0 24px 70px rgba(0,0,0,.45)' : '0 24px 70px rgba(40,50,90,.12)'};
+                        backdrop-filter: blur(10px);
                     }
                     .mp-boot-mark {
                         width: 68px; height: 68px; border-radius: 20px;
                         display: flex; align-items: center; justify-content: center;
-                        background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+                        background: linear-gradient(135deg, ${bootAccent} 0%, #7c3aed 100%);
                         color: #fff; font-size: 25px; font-weight: 800; letter-spacing: -.04em;
                         box-shadow: 0 12px 28px rgba(91,91,214,.28);
                     }
-                    .mp-boot-name { font-size: 23px; font-weight: 800; color: #1f2937; letter-spacing: -.02em; }
-                    .mp-boot-sub { font-size: 13px; color: #7b879b; }
-                    .mp-boot-bar { width: 210px; height: 5px; border-radius: 99px; background: #e8ecf6; overflow: hidden; margin-top: 4px; }
+                    .mp-boot-name { font-size: 23px; font-weight: 800; color: ${bootDark ? '#e8eefc' : '#1f2937'}; letter-spacing: -.02em; }
+                    .mp-boot-sub { font-size: 13px; color: ${bootDark ? '#9fb0c9' : '#7b879b'}; }
+                    .mp-boot-bar { width: 210px; height: 5px; border-radius: 99px; background: ${bootDark ? '#22314a' : '#e8ecf6'}; overflow: hidden; margin-top: 4px; }
                     .mp-boot-bar::after {
                         content: ''; display: block; width: 45%; height: 100%; border-radius: 99px;
-                        background: linear-gradient(90deg, #5b5bd6, #8b5cf6);
-                        animation: mp-boot-slide 1.15s ease-in-out infinite alternate;
+                        background: linear-gradient(90deg, ${bootAccent}, #8b5cf6);
+                        animation: mp-boot-slide 1.05s ease-in-out infinite alternate;
                     }
                     @keyframes mp-boot-slide { from { transform: translateX(-15%); } to { transform: translateX(140%); } }
                 `;
@@ -148,7 +164,7 @@
         const overlay = document.getElementById('mp-boot-screen');
         if (!overlay) return;
         overlay.classList.add('mp-boot-hide');
-        setTimeout(() => overlay.remove(), 260);
+        setTimeout(() => overlay.remove(), 180);
     }
 
     ensureBootScreen();
@@ -157,14 +173,14 @@
     // 1. КОНСТАНТЫ, ХРАНИЛИЩЕ, ОБЩИЕ ХЕЛПЕРЫ
     // ============================================================
 
-    const SCRIPT_NAME = 'MultipointColor v.1 BETA';
+    const SCRIPT_NAME = 'MultipointColor v.1.5 BETA';
     const SCRIPT_VERSION = (() => {
         try {
             if (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) {
                 return String(GM_info.script.version);
             }
         } catch (e) { /* вне Tampermonkey используем значение ниже */ }
-        return '1.4.15-beta';
+        return '1.5-beta';
     })();
     const IS_TEST_BUILD = /-testing$/i.test(SCRIPT_VERSION);
     const UPDATE_FILE_NAME = IS_TEST_BUILD ? 'MultipointColor-testing.user.js' : 'MultipointColor.user.js';
@@ -181,6 +197,19 @@
         return UPDATE_FALLBACK_URL;
     })();
     const SCRIPT_CHANGELOG = [
+        {
+            version: '1.5-beta',
+            date: '16.12.2026',
+            title: 'Тёмная тема и полноэкранная студия дизайна',
+            items: [
+                'Слева сверху появилась панель оформления: ползунок светлой/тёмной темы и кнопка «Дизайн».',
+                'Кнопка «Дизайн» открывает полноэкранную студию с живым предпросмотром основных окон: приёмка, выдача, корзина и касса.',
+                'В студии можно выбрать один из готовых акцентов или свой цвет, а также изменить скругление карточек, панелей, кнопок и полей.',
+                'Настройки темы, акцента и скруглений сохраняются автоматически и применяются сразу после перезагрузки страницы.',
+                'Ускорен запуск: критический экран загрузки учитывает выбранную тему, старый интерфейс скрыт до отрисовки нового, а необязательные модули запускаются после первых кадров.',
+                'Версия 1.5-beta — тестовая сборка с новой кастомизацией; функции приёмки, выдачи, корзины, кассы и пакетов сохранены.'
+            ]
+        },
         {
             version: '1.4.15-beta',
             date: '15.12.2026',
@@ -406,6 +435,119 @@
             }
         }
     };
+
+    // ============================================================
+    // 1.1. ОФОРМЛЕНИЕ: ТЕМА, АКЦЕНТ, СКРУГЛЕНИЯ
+    // ============================================================
+
+    const UI_PREFS_KEY = 'mp_ui_prefs';
+    const UI_DEFAULT_PREFS = { theme: 'light', accent: '#5b5bd6', radius: 16 };
+    const UI_ACCENTS = [
+        { name: 'Индиго', color: '#5b5bd6' },
+        { name: 'Фиолет', color: '#7c3aed' },
+        { name: 'Синий', color: '#2563eb' },
+        { name: 'Бирюза', color: '#0891b2' },
+        { name: 'Зелёный', color: '#16a34a' },
+        { name: 'Оранж', color: '#ea580c' },
+        { name: 'Роза', color: '#e11d48' },
+        { name: 'Графит', color: '#475569' }
+    ];
+    const UI_THEME_LIGHT = {
+        '--mpc-bg': '#f4f6fb', '--mpc-surface': '#ffffff', '--mpc-surface-2': '#f8faff',
+        '--mpc-surface-3': '#f1f4fb', '--mpc-line': '#e3e8f2', '--mpc-line-2': '#d3dbea',
+        '--mpc-ink': '#1f2937', '--mpc-ink-2': '#55637a', '--mpc-ink-3': '#8a97aa',
+        '--mpc-violet': '#7c3aed',
+        '--mpc-success': '#1f9d6a', '--mpc-success-2': '#178357',
+        '--mpc-success-soft': '#e9f8f1', '--mpc-success-line': '#c8eedd',
+        '--mpc-warning': '#c8870a', '--mpc-warning-soft': '#fff6e5', '--mpc-warning-line': '#f1dfb4',
+        '--mpc-danger': '#d9534f', '--mpc-danger-2': '#b8403c',
+        '--mpc-danger-soft': '#fdeeee', '--mpc-danger-line': '#f4cfcd',
+        '--mpc-info': '#3b82f6', '--mpc-info-soft': '#eaf2ff', '--mpc-info-line': '#cfe0ff',
+        '--mpc-shadow': '0 18px 50px rgba(31, 41, 55, .16)',
+        '--mpc-shadow-2': '0 6px 20px rgba(31, 41, 55, .08)',
+        '--mpc-shadow-3': '0 2px 8px rgba(31, 41, 55, .06)'
+    };
+    const UI_THEME_DARK = {
+        '--mpc-bg': '#0b1220', '--mpc-surface': '#121c2f', '--mpc-surface-2': '#0f1829',
+        '--mpc-surface-3': '#1a2740', '--mpc-line': '#24344e', '--mpc-line-2': '#344867',
+        '--mpc-ink': '#e8eefc', '--mpc-ink-2': '#b6c5dc', '--mpc-ink-3': '#8497b3',
+        '--mpc-violet': '#a78bfa',
+        '--mpc-success': '#2ec48f', '--mpc-success-2': '#1f9d6a',
+        '--mpc-success-soft': '#102b23', '--mpc-success-line': '#1f4d3f',
+        '--mpc-warning': '#e6ad27', '--mpc-warning-soft': '#2c2311', '--mpc-warning-line': '#4d3c1c',
+        '--mpc-danger': '#f17872', '--mpc-danger-2': '#d9534f',
+        '--mpc-danger-soft': '#301a1c', '--mpc-danger-line': '#512b2f',
+        '--mpc-info': '#60a5fa', '--mpc-info-soft': '#13243e', '--mpc-info-line': '#243c60',
+        '--mpc-shadow': '0 18px 55px rgba(0, 0, 0, .45)',
+        '--mpc-shadow-2': '0 8px 24px rgba(0, 0, 0, .32)',
+        '--mpc-shadow-3': '0 2px 10px rgba(0, 0, 0, .22)'
+    };
+
+    function uiHexToRgb(hex) {
+        const m = String(hex || '').match(/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+        return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [91, 91, 214];
+    }
+
+    function uiRgbToHex(rgb) {
+        return '#' + rgb.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+    }
+
+    function uiMix(hexA, hexB, amount) {
+        const a = uiHexToRgb(hexA);
+        const b = uiHexToRgb(hexB);
+        const t = Math.max(0, Math.min(1, Number(amount) || 0));
+        return uiRgbToHex([0, 1, 2].map(i => a[i] + (b[i] - a[i]) * t));
+    }
+
+    function normalizeUiPrefs(raw) {
+        const src = raw && typeof raw === 'object' ? raw : {};
+        const theme = src.theme === 'dark' ? 'dark' : 'light';
+        const accent = /^#[0-9a-f]{6}$/i.test(String(src.accent || ''))
+            ? String(src.accent).toLowerCase()
+            : UI_DEFAULT_PREFS.accent;
+        let radius = parseInt(src.radius, 10);
+        if (!Number.isFinite(radius)) radius = UI_DEFAULT_PREFS.radius;
+        radius = Math.max(0, Math.min(24, radius));
+        return { theme, accent, radius };
+    }
+
+    function getUiPrefs() {
+        return normalizeUiPrefs(GM.get(UI_PREFS_KEY, UI_DEFAULT_PREFS));
+    }
+
+    function saveUiPrefs(raw) {
+        const prefs = normalizeUiPrefs(raw);
+        GM.set(UI_PREFS_KEY, prefs);
+        applyUiPreferences(prefs);
+        return prefs;
+    }
+
+    function applyUiPreferences(raw) {
+        const prefs = normalizeUiPrefs(raw);
+        const root = document.documentElement;
+        if (!root) return prefs;
+        const dark = prefs.theme === 'dark';
+        const base = dark ? UI_THEME_DARK : UI_THEME_LIGHT;
+        const accent = prefs.accent;
+
+        Object.keys(base).forEach(name => root.style.setProperty(name, base[name]));
+        root.style.setProperty('--mpc-primary', accent);
+        root.style.setProperty('--mpc-primary-2', uiMix(accent, '#000000', 0.18));
+        root.style.setProperty('--mpc-primary-soft', dark ? uiMix(accent, '#0b1220', 0.78) : uiMix(accent, '#ffffff', 0.88));
+        root.style.setProperty('--mpc-primary-line', dark ? uiMix(accent, '#0b1220', 0.52) : uiMix(accent, '#ffffff', 0.70));
+        root.style.setProperty('--mpc-violet-soft', dark ? uiMix(UI_THEME_DARK['--mpc-violet'], '#0b1220', 0.78) : '#f3edff');
+        root.style.setProperty('--mpc-primary-rgb', uiHexToRgb(accent).join(', '));
+        root.style.setProperty('--mpc-radius', prefs.radius + 'px');
+        root.style.setProperty('--mpc-radius-2', Math.max(0, prefs.radius - 4) + 'px');
+        root.style.setProperty('--mpc-radius-3', Math.max(0, prefs.radius - 7) + 'px');
+        root.dataset.mpUiTheme = prefs.theme;
+        root.dataset.mpUiAccent = accent;
+        root.dataset.mpUiRadius = String(prefs.radius);
+        root.style.colorScheme = dark ? 'dark' : 'light';
+        return prefs;
+    }
+
+    applyUiPreferences(getUiPrefs());
 
     // Если рядом со старым скриптом установлен мост переноса, он кладёт
     // резервную копию в localStorage. Забираем её только в пустое хранилище.
@@ -3478,7 +3620,7 @@
     const BACKUP_KNOWN_KEYS = [
         'mp_module_settings', 'mp_grid_state', 'mp_occupied_cells', 'mp_item_history',
         'mp_cash_transactions', 'mp_cash_adjustments', 'mp_cash_encashments', 'mp_cash_state',
-        'mp_packages', 'mp_packages_log'
+        'mp_packages', 'mp_packages_log', 'mp_ui_prefs'
     ];
     const BACKUP_EXCLUDED_KEYS = [
         'mp_panel_state', 'mp_order_panel_state', 'mp_accept_panel_state', 'mp_last_pre_import',
@@ -12227,6 +12369,612 @@
     }
 
     // ============================================================
+    // 15.8. ТЕМА И СТУДИЯ ДИЗАЙНА
+    // ============================================================
+
+    let designPreviewTab = 'accept';
+
+    function ensureThemeStyles() {
+        if (document.getElementById('mp-theme-ui-styles')) return;
+        const st = document.createElement('style');
+        st.id = 'mp-theme-ui-styles';
+        st.textContent = `
+            /* ---------- Верхняя левая панель оформления ---------- */
+            #mp-theme-controls {
+                position: fixed; top: 10px; left: 10px; z-index: 10072;
+                display: flex; align-items: center; gap: 7px; font-family: var(--mpc-font);
+            }
+            body.mp-old-design #mp-theme-controls { display: none !important; }
+            body.mp-custom-chrome header .container { padding-left: 252px !important; }
+            .mp-theme-switch {
+                display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 9px;
+                background: var(--mpc-surface); color: var(--mpc-ink); border: 1px solid var(--mpc-line);
+                border-radius: 999px; box-shadow: var(--mpc-shadow-3); cursor: pointer;
+                font: 650 11px/1 var(--mpc-font); transition: border-color .15s, box-shadow .15s, background .15s;
+            }
+            .mp-theme-switch:hover { border-color: var(--mpc-primary-line); box-shadow: var(--mpc-shadow-2); }
+            .mp-theme-ic { font-size: 12px; line-height: 1; transition: opacity .15s; }
+            .mp-theme-switch:not(.is-dark) .mp-theme-moon { opacity: .35; }
+            .mp-theme-switch.is-dark .mp-theme-sun { opacity: .35; }
+            .mp-theme-track {
+                position: relative; width: 38px; height: 20px; border-radius: 999px;
+                background: var(--mpc-surface-3); border: 1px solid var(--mpc-line); transition: background .18s, border-color .18s;
+            }
+            .mp-theme-knob {
+                position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+                background: var(--mpc-primary); box-shadow: 0 1px 4px rgba(0,0,0,.22); transition: transform .18s ease;
+            }
+            .mp-theme-switch.is-dark .mp-theme-track { background: var(--mpc-primary-soft); border-color: var(--mpc-primary-line); }
+            .mp-theme-switch.is-dark .mp-theme-knob { transform: translateX(18px); }
+            #mp-design-open {
+                display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px;
+                background: var(--mpc-surface); color: var(--mpc-primary-2); border: 1px solid var(--mpc-line);
+                border-radius: 999px; box-shadow: var(--mpc-shadow-3); cursor: pointer;
+                font: 700 11px/1 var(--mpc-font); white-space: nowrap; transition: border-color .15s, background .15s;
+            }
+            #mp-design-open:hover { background: var(--mpc-primary-soft); border-color: var(--mpc-primary-line); }
+            @media (max-width: 960px) {
+                body.mp-custom-chrome header .container { padding-left: 54px !important; }
+                #mp-theme-controls { top: 62px; left: 8px; transform: scale(.92); transform-origin: top left; }
+                body.mp-custom-chrome #container { padding-top: 48px !important; }
+            }
+
+            /* ---------- Полноэкранная студия дизайна ---------- */
+            body.mp-design-open { overflow: hidden !important; }
+            #mp-design-modal {
+                position: fixed; inset: 0; z-index: 2147483600; display: none;
+                background: rgba(2, 6, 23, .72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+                font-family: var(--mpc-font);
+            }
+            #mp-design-modal.mp-design-open { display: flex; }
+            .mp-design-shell {
+                width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0;
+                display: flex; flex-direction: column; overflow: hidden;
+                background: var(--mpc-bg); color: var(--mpc-ink);
+            }
+            .mp-design-header {
+                flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+                padding: 15px 24px; background: var(--mpc-surface); border-bottom: 1px solid var(--mpc-line);
+            }
+            .mp-design-kicker { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; font-weight: 800; color: var(--mpc-primary); }
+            .mp-design-header h2 { margin: 3px 0 0; font-size: 22px; line-height: 1.15; letter-spacing: -.03em; color: var(--mpc-ink); }
+            .mp-design-header p { margin: 4px 0 0; font-size: 12px; color: var(--mpc-ink-2); }
+            .mp-design-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+            .mp-design-btn {
+                border: 1px solid var(--mpc-line); border-radius: 10px; padding: 9px 13px;
+                background: var(--mpc-surface-2); color: var(--mpc-ink-2); font: 700 12px/1 var(--mpc-font); cursor: pointer;
+            }
+            .mp-design-btn:hover { border-color: var(--mpc-primary-line); background: var(--mpc-primary-soft); color: var(--mpc-primary-2); }
+            .mp-design-btn.primary { background: var(--mpc-primary); border-color: var(--mpc-primary); color: #fff; }
+            .mp-design-btn.close { background: var(--mpc-surface-3); color: var(--mpc-ink); }
+            .mp-design-main { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 318px minmax(0, 1fr); }
+            .mp-design-side {
+                min-height: 0; overflow-y: auto; padding: 18px 18px 24px;
+                background: var(--mpc-surface); border-right: 1px solid var(--mpc-line);
+            }
+            .mp-design-section { margin-bottom: 21px; }
+            .mp-design-section:last-child { margin-bottom: 0; }
+            .mp-design-section h3 {
+                margin: 0 0 9px; font-size: 11px; text-transform: uppercase; letter-spacing: .07em;
+                color: var(--mpc-ink-2); font-weight: 800;
+            }
+            .mp-design-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+            .mp-design-seg button {
+                border: 1px solid var(--mpc-line); border-radius: 10px; padding: 10px 8px;
+                background: var(--mpc-surface-2); color: var(--mpc-ink-2); font: 700 12px/1 var(--mpc-font); cursor: pointer;
+            }
+            .mp-design-seg button:hover { border-color: var(--mpc-primary-line); }
+            .mp-design-seg button.active { background: var(--mpc-primary); border-color: var(--mpc-primary); color: #fff; box-shadow: 0 5px 14px rgba(var(--mpc-primary-rgb), .25); }
+            .mp-design-swatches { display: flex; flex-wrap: wrap; gap: 9px; }
+            .mp-design-swatch {
+                width: 32px; height: 32px; border-radius: 50%; border: 2px solid transparent;
+                padding: 0; cursor: pointer; box-shadow: 0 0 0 1px var(--mpc-line), inset 0 0 0 2px var(--mpc-surface);
+            }
+            .mp-design-swatch:hover { transform: scale(1.06); }
+            .mp-design-swatch.active { border-color: var(--mpc-ink); box-shadow: 0 0 0 2px var(--mpc-surface), 0 0 0 4px var(--mpc-primary); }
+            .mp-design-color-row { display: flex; align-items: center; gap: 9px; margin-top: 12px; font-size: 12px; color: var(--mpc-ink-2); }
+            .mp-design-color-row input[type="color"] {
+                width: 42px; height: 30px; padding: 2px; border-radius: 8px; border: 1px solid var(--mpc-line);
+                background: var(--mpc-surface-2); cursor: pointer;
+            }
+            .mp-design-range { width: 100%; accent-color: var(--mpc-primary); cursor: pointer; }
+            .mp-design-range-meta { display: flex; justify-content: space-between; margin-top: 5px; font-size: 11px; color: var(--mpc-ink-3); }
+            .mp-design-range-meta output { color: var(--mpc-ink); font-weight: 800; }
+            .mp-design-note {
+                padding: 11px 12px; border-radius: 11px; background: var(--mpc-surface-2);
+                border: 1px solid var(--mpc-line); color: var(--mpc-ink-3); font-size: 11px; line-height: 1.45;
+            }
+            .mp-design-preview { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--mpc-bg); }
+            .mp-design-preview-top {
+                flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+                padding: 12px 20px; border-bottom: 1px solid var(--mpc-line); background: var(--mpc-surface);
+            }
+            .mp-design-preview-title { font-size: 12px; font-weight: 800; color: var(--mpc-ink-2); }
+            .mp-design-tabs { display: flex; gap: 5px; flex-wrap: wrap; }
+            .mp-design-tabs button {
+                border: 1px solid var(--mpc-line); background: var(--mpc-surface-2); color: var(--mpc-ink-2);
+                border-radius: 8px; padding: 7px 10px; font: 700 11px/1 var(--mpc-font); cursor: pointer;
+            }
+            .mp-design-tabs button.active { background: var(--mpc-primary-soft); border-color: var(--mpc-primary-line); color: var(--mpc-primary-2); }
+            .mp-design-stage {
+                flex: 1 1 auto; min-height: 0; overflow: auto; padding: 24px;
+                background:
+                    radial-gradient(700px 320px at 15% 0%, rgba(var(--mpc-primary-rgb), .10), transparent 62%),
+                    radial-gradient(500px 260px at 100% 10%, rgba(14,165,233,.08), transparent 60%),
+                    var(--mpc-bg);
+            }
+            .mp-prev-app {
+                width: min(1180px, 100%); margin: 0 auto; overflow: hidden;
+                background: var(--mpc-bg); border: 1px solid var(--mpc-line); border-radius: var(--mpc-radius);
+                box-shadow: var(--mpc-shadow-2);
+            }
+            .mp-prev-top {
+                height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+                padding: 0 16px; background: var(--mpc-surface); border-bottom: 1px solid var(--mpc-line);
+            }
+            .mp-prev-logo { display: flex; align-items: center; gap: 8px; color: var(--mpc-ink); font-weight: 800; font-size: 16px; letter-spacing: -.03em; }
+            .mp-prev-logo-mark {
+                width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+                border-radius: 9px; color: #fff; font-size: 11px; font-weight: 800;
+                background: linear-gradient(135deg, var(--mpc-primary), var(--mpc-violet));
+            }
+            .mp-prev-org { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: var(--mpc-surface-2); border: 1px solid var(--mpc-line); color: var(--mpc-ink-2); font-size: 11px; font-weight: 650; }
+            .mp-prev-shell { display: grid; grid-template-columns: 154px minmax(0, 1fr); min-height: 510px; }
+            .mp-prev-side { padding: 12px 10px; background: var(--mpc-bg); border-right: 1px solid var(--mpc-line); }
+            .mp-prev-nav-item {
+                display: flex; align-items: center; gap: 7px; padding: 9px 9px; margin-bottom: 5px;
+                border: 1px solid transparent; border-radius: var(--mpc-radius-2); color: var(--mpc-ink-2);
+                font-size: 11px; font-weight: 650; background: transparent;
+            }
+            .mp-prev-nav-item.active { background: var(--mpc-primary-soft); border-color: var(--mpc-primary-line); color: var(--mpc-primary-2); }
+            .mp-prev-nav-item b { width: 19px; height: 19px; border-radius: 6px; background: var(--mpc-surface-3); display: inline-flex; align-items: center; justify-content: center; font-size: 10px; }
+            .mp-prev-nav-item.active b { background: var(--mpc-primary); color: #fff; }
+            .mp-prev-content { padding: 16px; min-width: 0; }
+            .mp-prev-card {
+                background: var(--mpc-surface); border: 1px solid var(--mpc-line); border-radius: var(--mpc-radius);
+                padding: 14px; box-shadow: var(--mpc-shadow-3);
+            }
+            .mp-prev-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding-bottom: 10px; margin-bottom: 10px; border-bottom: 1px solid var(--mpc-line); }
+            .mp-prev-head h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--mpc-ink); letter-spacing: -.02em; }
+            .mp-prev-head p { margin: 3px 0 0; font-size: 10.5px; color: var(--mpc-ink-3); }
+            .mp-prev-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 24px; padding: 0 8px; border-radius: 999px; background: var(--mpc-primary-soft); color: var(--mpc-primary-2); font-size: 10px; font-weight: 800; }
+            .mp-prev-search { padding: 9px 11px; border: 1px solid var(--mpc-line-2); border-radius: 9px; background: var(--mpc-surface-2); color: var(--mpc-ink-3); font-size: 11px; margin-bottom: 10px; }
+            .mp-prev-order { display: flex; align-items: center; gap: 9px; padding: 9px 0; border-bottom: 1px solid var(--mpc-line); }
+            .mp-prev-order:last-of-type { border-bottom: none; }
+            .mp-prev-mp { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 9px; background: var(--mpc-primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 800; }
+            .mp-prev-order div { flex: 1; min-width: 0; }
+            .mp-prev-order b { display: block; color: var(--mpc-ink); font-size: 11.5px; }
+            .mp-prev-order span:not(.mp-prev-mp) { display: block; color: var(--mpc-ink-3); font-size: 10px; margin-top: 2px; }
+            .mp-prev-order em { font-style: normal; padding: 4px 7px; border-radius: 7px; background: var(--mpc-success-soft); color: var(--mpc-success-2); font-size: 9px; font-weight: 750; white-space: nowrap; }
+            .mp-prev-btns { display: flex; gap: 7px; margin-top: 12px; flex-wrap: wrap; }
+            .mp-prev-btn { border: 1px solid var(--mpc-line); border-radius: var(--mpc-radius-3); padding: 8px 11px; background: var(--mpc-surface-3); color: var(--mpc-ink-2); font: 700 10.5px/1.2 var(--mpc-font); }
+            .mp-prev-btn.primary { background: var(--mpc-success); border-color: var(--mpc-success); color: #fff; }
+            .mp-prev-btn.blue { background: var(--mpc-primary); border-color: var(--mpc-primary); color: #fff; }
+            .mp-prev-btn.big { width: 100%; padding: 11px; font-size: 12px; }
+            .mp-prev-panel { padding: 0; overflow: hidden; }
+            .mp-prev-panel-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--mpc-surface); border-bottom: 1px solid var(--mpc-line); color: var(--mpc-ink); font-size: 13px; font-weight: 800; }
+            .mp-prev-panel-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; }
+            .mp-prev-status { padding: 8px 10px; background: var(--mpc-surface-2); border: 1px solid var(--mpc-line); border-radius: 9px; color: var(--mpc-ink-2); font-size: 10.5px; }
+            .mp-prev-status b { color: var(--mpc-ink); }
+            .mp-prev-section { padding: 10px; background: var(--mpc-surface); border: 1px solid var(--mpc-line); border-left: 3px solid var(--mpc-primary); border-radius: var(--mpc-radius-2); }
+            .mp-prev-section.warm { border-left-color: var(--mpc-warning); }
+            .mp-prev-section.green { border-left-color: var(--mpc-success); }
+            .mp-prev-section.violet { border-left-color: var(--mpc-violet); }
+            .mp-prev-section h4 { margin: 0 0 7px; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--mpc-ink-2); }
+            .mp-prev-section p { margin: 0; color: var(--mpc-ink-2); font-size: 10.5px; line-height: 1.45; }
+            .mp-prev-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+            .mp-prev-grid span { text-align: center; padding: 8px 5px; border: 1px solid var(--mpc-line); border-radius: 8px; background: var(--mpc-surface-3); color: var(--mpc-ink-2); font-size: 9.5px; font-weight: 700; }
+            .mp-prev-pay { display: flex; gap: 6px; }
+            .mp-prev-pay span { flex: 1; text-align: center; padding: 8px 5px; border-radius: 8px; background: var(--mpc-success-soft); color: var(--mpc-success-2); border: 1px solid var(--mpc-success-line); font-size: 9.5px; font-weight: 750; }
+            .mp-prev-pay span.alt { background: var(--mpc-primary); color: #fff; border-color: var(--mpc-primary); }
+            .mp-prev-comment { min-height: 56px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--mpc-line-2); background: var(--mpc-surface-2); color: var(--mpc-ink); font-size: 10.5px; line-height: 1.4; resize: none; }
+            .mp-prev-cart-top { display: flex; align-items: flex-start; gap: 10px; padding-bottom: 9px; margin-bottom: 10px; border-bottom: 1px solid var(--mpc-line); }
+            .mp-prev-cart-top div:first-child { flex: 1; }
+            .mp-prev-cart-top b { display: block; color: var(--mpc-ink); font-size: 12.5px; }
+            .mp-prev-cart-top small { display: block; margin-top: 4px; color: var(--mpc-ink-3); font-size: 10px; }
+            .mp-prev-cart-mp { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 10px; background: var(--mpc-primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; }
+            .mp-prev-cart-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; color: var(--mpc-ink-2); font-size: 10.5px; }
+            .mp-prev-cart-meta b { color: var(--mpc-ink); }
+            .mp-prev-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 11px; }
+            .mp-prev-kpi { padding: 12px; background: var(--mpc-surface); border: 1px solid var(--mpc-line); border-radius: var(--mpc-radius-2); }
+            .mp-prev-kpi small { display: block; color: var(--mpc-ink-3); font-size: 9.5px; font-weight: 650; }
+            .mp-prev-kpi b { display: block; margin-top: 4px; color: var(--mpc-ink); font-size: 19px; letter-spacing: -.03em; }
+            .mp-prev-kpi:nth-child(1) b { color: var(--mpc-success); }
+            .mp-prev-kpi:nth-child(2) b { color: var(--mpc-primary); }
+            .mp-prev-kpi:nth-child(3) b { color: var(--mpc-warning); }
+            .mp-prev-table { width: 100%; border-collapse: collapse; font-size: 10.5px; color: var(--mpc-ink-2); }
+            .mp-prev-table th { text-align: left; padding: 7px 8px; color: var(--mpc-ink-3); font-size: 9px; text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--mpc-line); }
+            .mp-prev-table td { padding: 8px; border-bottom: 1px solid var(--mpc-line); }
+            .mp-prev-table tr:last-child td { border-bottom: none; }
+            .mp-prev-table b { color: var(--mpc-ink); }
+            .mp-prev-table .plus { color: var(--mpc-success); font-weight: 800; }
+            @media (max-width: 900px) {
+                .mp-design-main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 40vh) minmax(0, 1fr); }
+                .mp-design-side { border-right: none; border-bottom: 1px solid var(--mpc-line); }
+                .mp-design-header { padding: 12px 14px; }
+                .mp-design-header h2 { font-size: 18px; }
+                .mp-design-stage { padding: 12px; }
+                .mp-prev-shell { grid-template-columns: 112px minmax(0, 1fr); }
+                .mp-prev-side { padding: 8px 6px; }
+                .mp-prev-nav-item { padding: 8px 6px; font-size: 10px; }
+                .mp-prev-content { padding: 10px; }
+            }
+
+            body.mp-custom-chrome .mp-site-logo-mark {
+                background: linear-gradient(135deg, var(--mpc-primary), var(--mpc-violet)) !important;
+            }
+            .mp-cash-head {
+                background: linear-gradient(135deg, var(--mpc-primary), var(--mpc-violet)) !important;
+            }
+
+            /* ---------- Тёмная тема ---------- */
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome {
+                background:
+                    radial-gradient(900px 420px at 8% -8%, rgba(var(--mpc-primary-rgb), .16), transparent 60%),
+                    radial-gradient(760px 380px at 100% 0%, rgba(14,165,233,.08), transparent 58%),
+                    var(--mpc-bg) !important;
+            }
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome header {
+                background: rgba(11, 18, 32, .9) !important;
+                border-bottom-color: var(--mpc-line) !important;
+                box-shadow: 0 6px 24px rgba(0,0,0,.25) !important;
+            }
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content > .box,
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content > .box > .box-heading,
+            html[data-mp-ui-theme="dark"] body.mp-custom-chrome #content ul.list > li:not([class*="mp-"]),
+            html[data-mp-ui-theme="dark"] #mp-list-toolbar,
+            html[data-mp-ui-theme="dark"] #mp-today-stats,
+            html[data-mp-ui-theme="dark"] #mp-order-panel,
+            html[data-mp-ui-theme="dark"] #mp-accept-panel,
+            html[data-mp-ui-theme="dark"] .mp-modal,
+            html[data-mp-ui-theme="dark"] .mp-cart-item,
+            html[data-mp-ui-theme="dark"] .mp-cart-total,
+            html[data-mp-ui-theme="dark"] #mp-manager-btn,
+            html[data-mp-ui-theme="dark"] #mp-design-switch,
+            html[data-mp-ui-theme="dark"] .mp-upd-release,
+            html[data-mp-ui-theme="dark"] .mp-cash-empty-card {
+                background: var(--mpc-surface) !important; color: var(--mpc-ink) !important; border-color: var(--mpc-line) !important;
+            }
+            html[data-mp-ui-theme="dark"] #content > .box > .box-heading,
+            html[data-mp-ui-theme="dark"] .mp-op-section,
+            html[data-mp-ui-theme="dark"] .mp-op-section-title,
+            html[data-mp-ui-theme="dark"] .mp-cart-head { color: var(--mpc-ink) !important; }
+            html[data-mp-ui-theme="dark"] #column-left .mp-left-menu > li,
+            html[data-mp-ui-theme="dark"] #column-left .mp-left-menu .mp-submenu > li {
+                background: var(--mpc-surface) !important; border-color: var(--mpc-line) !important;
+            }
+            html[data-mp-ui-theme="dark"] #column-left .mp-left-menu > li.active {
+                background: var(--mpc-primary-soft) !important; border-color: var(--mpc-primary-line) !important;
+            }
+            html[data-mp-ui-theme="dark"] .mp-toast { background: var(--mpc-surface) !important; color: var(--mpc-ink) !important; border-color: var(--mpc-line) !important; }
+            html[data-mp-ui-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+            html[data-mp-ui-theme="dark"] textarea,
+            html[data-mp-ui-theme="dark"] select {
+                background: var(--mpc-surface-2) !important; color: var(--mpc-ink) !important; border-color: var(--mpc-line-2) !important;
+            }
+            html[data-mp-ui-theme="dark"] .mp-cart-comment,
+            html[data-mp-ui-theme="dark"] #mp-op-comment { background: var(--mpc-surface-2) !important; color: var(--mpc-ink) !important; }
+            html[data-mp-ui-theme="dark"] .mp-tools-table tbody tr:hover td,
+            html[data-mp-ui-theme="dark"] .mp-history-table tbody tr:hover td { background: var(--mpc-surface-2) !important; }
+            html[data-mp-ui-theme="dark"] .mp-list-btn.gray,
+            html[data-mp-ui-theme="dark"] .mp-op-btn,
+            html[data-mp-ui-theme="dark"] .mp-op-cash-btn { color: var(--mpc-ink-2); }
+            html[data-mp-ui-theme="dark"] .mp-cash-kpi,
+            html[data-mp-ui-theme="dark"] .mp-cash-tabs,
+            html[data-mp-ui-theme="dark"] .mp-cash-toolbar,
+            html[data-mp-ui-theme="dark"] .mp-cash-table-card,
+            html[data-mp-ui-theme="dark"] .mp-cash-detail,
+            html[data-mp-ui-theme="dark"] .mp-cash-form-card,
+            html[data-mp-ui-theme="dark"] .mp-cash-mini-card,
+            html[data-mp-ui-theme="dark"] .mp-cash-card-head,
+            html[data-mp-ui-theme="dark"] .mp-cash-report-stat,
+            html[data-mp-ui-theme="dark"] .mp-upd-release,
+            html[data-mp-ui-theme="dark"] .mp-tools-section {
+                background: var(--mpc-surface) !important; color: var(--mpc-ink) !important; border-color: var(--mpc-line) !important;
+            }
+            html[data-mp-ui-theme="dark"] .mp-cash-close { background: var(--mpc-surface-3) !important; color: var(--mpc-danger) !important; border-color: var(--mpc-line-2) !important; }
+            html[data-mp-ui-theme="dark"] .mp-cash-close:hover { background: var(--mpc-danger-soft) !important; }
+            html[data-mp-ui-theme="dark"] .mp-cash-row:hover td { background: var(--mpc-surface-2) !important; }
+            html[data-mp-ui-theme="dark"] .mp-upd-release > summary:hover { background: var(--mpc-surface-2) !important; }
+            html[data-mp-ui-theme="dark"] .mp-upd-badge,
+            html[data-mp-ui-theme="dark"] .mp-upd-release-ver,
+            html[data-mp-ui-theme="dark"] .mp-upd-tag-current { background: var(--mpc-surface-3) !important; color: var(--mpc-ink-2) !important; border-color: var(--mpc-line) !important; }
+
+            /* ---------- Скругления из настроек ---------- */
+            html[data-mp-ui-radius] #mp-order-panel,
+            html[data-mp-ui-radius] #mp-accept-panel,
+            html[data-mp-ui-radius] .mp-cart-item,
+            html[data-mp-ui-radius] .mp-cart-total,
+            html[data-mp-ui-radius] #mp-list-toolbar,
+            html[data-mp-ui-radius] .mp-modal,
+            html[data-mp-ui-radius] .mp-op-section,
+            html[data-mp-ui-radius] #content > .box { border-radius: var(--mpc-radius) !important; }
+            html[data-mp-ui-radius] .mp-op-btn,
+            html[data-mp-ui-radius] #mp-op-execute-btn,
+            html[data-mp-ui-radius] .mp-cart-exec-all,
+            html[data-mp-ui-radius] .mp-list-btn,
+            html[data-mp-ui-radius] .mp-acc-btn { border-radius: var(--mpc-radius-3) !important; }
+        `;
+        (document.head || document.documentElement).appendChild(st);
+    }
+
+    function ensureThemeUI() {
+        ensureThemeStyles();
+        if (!document.getElementById('mp-theme-controls')) {
+            const controls = document.createElement('div');
+            controls.id = 'mp-theme-controls';
+            controls.innerHTML = `
+                <button type="button" class="mp-theme-switch" id="mp-theme-toggle" role="switch" aria-checked="false" title="Переключить светлую или тёмную тему">
+                    <span class="mp-theme-ic mp-theme-sun">☀️</span>
+                    <span class="mp-theme-track"><span class="mp-theme-knob"></span></span>
+                    <span class="mp-theme-ic mp-theme-moon">🌙</span>
+                </button>
+                <button type="button" id="mp-design-open" title="Открыть настройки дизайна">🎨 Дизайн</button>`;
+            document.body.appendChild(controls);
+            controls.querySelector('#mp-theme-toggle').onclick = () => {
+                const prefs = getUiPrefs();
+                prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark';
+                saveUiPrefs(prefs);
+                syncThemeUI();
+                if (document.getElementById('mp-design-modal')?.classList.contains('mp-design-open')) {
+                    renderDesignStudio();
+                }
+            };
+            controls.querySelector('#mp-design-open').onclick = openDesignStudio;
+        }
+        ensureDesignStudio();
+        syncThemeUI();
+    }
+
+    function syncThemeUI() {
+        const prefs = getUiPrefs();
+        const toggle = document.getElementById('mp-theme-toggle');
+        if (toggle) {
+            toggle.classList.toggle('is-dark', prefs.theme === 'dark');
+            toggle.setAttribute('aria-checked', prefs.theme === 'dark' ? 'true' : 'false');
+            toggle.title = prefs.theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему';
+        }
+        const btn = document.getElementById('mp-design-open');
+        if (btn) btn.title = 'Дизайн: тема, акцент и скругления';
+    }
+
+    function ensureDesignStudio() {
+        if (document.getElementById('mp-design-modal')) return;
+        const modal = document.createElement('div');
+        modal.id = 'mp-design-modal';
+        modal.innerHTML = `
+            <div class="mp-design-shell" role="dialog" aria-modal="true" aria-labelledby="mp-design-title">
+                <div class="mp-design-header">
+                    <div>
+                        <div class="mp-design-kicker">MultipointColor 1.5</div>
+                        <h2 id="mp-design-title">Дизайн и оформление</h2>
+                        <p>Меняйте тему, цвет акцента и скругления — предпросмотр обновляется сразу.</p>
+                    </div>
+                    <div class="mp-design-header-actions">
+                        <button type="button" class="mp-design-btn" id="mp-design-reset">Сбросить</button>
+                        <button type="button" class="mp-design-btn close" id="mp-design-close">✖ Закрыть</button>
+                    </div>
+                </div>
+                <div class="mp-design-main">
+                    <aside class="mp-design-side">
+                        <div class="mp-design-section">
+                            <h3>Тема</h3>
+                            <div class="mp-design-seg" id="mp-design-theme-seg">
+                                <button type="button" data-set-theme="light">☀️ Светлая</button>
+                                <button type="button" data-set-theme="dark">🌙 Тёмная</button>
+                            </div>
+                        </div>
+                        <div class="mp-design-section">
+                            <h3>Акцент</h3>
+                            <div class="mp-design-swatches" id="mp-design-swatches"></div>
+                            <label class="mp-design-color-row">Свой цвет <input type="color" id="mp-design-custom-color" value="#5b5bd6"></label>
+                        </div>
+                        <div class="mp-design-section">
+                            <h3>Скругление</h3>
+                            <input type="range" class="mp-design-range" id="mp-design-radius" min="0" max="24" step="1" value="16">
+                            <div class="mp-design-range-meta"><span>Острые углы</span><output id="mp-design-radius-val">16 px</output><span>Мягкие</span></div>
+                        </div>
+                        <div class="mp-design-note">Настройки сохраняются автоматически. Они применятся к панелям, карточкам, кнопкам, полям и модальным окнам.</div>
+                    </aside>
+                    <main class="mp-design-preview">
+                        <div class="mp-design-preview-top">
+                            <span class="mp-design-preview-title">👀 Живой предпросмотр</span>
+                            <div class="mp-design-tabs" id="mp-design-tabs">
+                                <button type="button" data-preview="accept">Приёмка</button>
+                                <button type="button" data-preview="issue">Выдача</button>
+                                <button type="button" data-preview="cart">Корзина</button>
+                                <button type="button" data-preview="cash">Касса</button>
+                            </div>
+                        </div>
+                        <div class="mp-design-stage" id="mp-design-preview-stage"></div>
+                    </main>
+                </div>
+            </div>`;
+        document.body.appendChild(modal);
+
+        const swatches = modal.querySelector('#mp-design-swatches');
+        UI_ACCENTS.forEach(acc => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'mp-design-swatch';
+            b.dataset.accent = acc.color;
+            b.style.background = acc.color;
+            b.title = acc.name;
+            b.setAttribute('aria-label', acc.name);
+            b.onclick = () => {
+                const prefs = getUiPrefs();
+                prefs.accent = acc.color;
+                saveUiPrefs(prefs);
+                renderDesignStudio();
+            };
+            swatches.appendChild(b);
+        });
+
+        modal.querySelectorAll('#mp-design-theme-seg [data-set-theme]').forEach(btn => {
+            btn.onclick = () => {
+                const prefs = getUiPrefs();
+                prefs.theme = btn.dataset.setTheme === 'dark' ? 'dark' : 'light';
+                saveUiPrefs(prefs);
+                renderDesignStudio();
+            };
+        });
+
+        modal.querySelector('#mp-design-custom-color').oninput = e => {
+            const prefs = getUiPrefs();
+            prefs.accent = e.target.value;
+            saveUiPrefs(prefs);
+            renderDesignStudio();
+        };
+
+        modal.querySelector('#mp-design-radius').oninput = e => {
+            const prefs = getUiPrefs();
+            prefs.radius = Number(e.target.value);
+            saveUiPrefs(prefs);
+            renderDesignStudio();
+        };
+
+        modal.querySelector('#mp-design-reset').onclick = () => {
+            saveUiPrefs(UI_DEFAULT_PREFS);
+            renderDesignStudio();
+        };
+
+        modal.querySelector('#mp-design-close').onclick = closeDesignStudio;
+        modal.querySelector('#mp-design-tabs').addEventListener('click', e => {
+            const btn = e.target.closest('[data-preview]');
+            if (!btn) return;
+            designPreviewTab = btn.dataset.preview || 'accept';
+            renderDesignStudio();
+        });
+        modal.addEventListener('click', e => {
+            if (e.target === modal) closeDesignStudio();
+        });
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && modal.classList.contains('mp-design-open')) closeDesignStudio();
+        });
+    }
+
+    function openDesignStudio() {
+        ensureDesignStudio();
+        const modal = document.getElementById('mp-design-modal');
+        if (!modal) return;
+        modal.classList.add('mp-design-open');
+        document.body.classList.add('mp-design-open');
+        renderDesignStudio();
+    }
+
+    function closeDesignStudio() {
+        const modal = document.getElementById('mp-design-modal');
+        if (modal) modal.classList.remove('mp-design-open');
+        document.body.classList.remove('mp-design-open');
+    }
+
+    function themePreviewContent(tab) {
+        if (tab === 'issue') {
+            return `
+                <div class="mp-prev-card mp-prev-panel">
+                    <div class="mp-prev-panel-head"><span>🛎️ Выдача заказа</span><span>⟳</span></div>
+                    <div class="mp-prev-panel-body">
+                        <div class="mp-prev-status">Заказ <b>544697-1</b> · ВБ · К оплате <b>319 ₽</b> · Оплата: наличные</div>
+                        <div class="mp-prev-section warm"><h4>📤 Активная выдача</h4><p><b>Ячейка 5</b><br>Гусакова Анастасия Германовна</p></div>
+                        <div class="mp-prev-section"><h4>📝 Способ расчёта</h4><div class="mp-prev-grid"><span>Сотрудник</span><span>Сво</span><span>Флаер</span><span>Отказ</span><span>ЯМ</span><span>Бесплатный Ozon</span></div></div>
+                        <div class="mp-prev-section green"><h4>💳 Оплата</h4><div class="mp-prev-pay"><span class="alt">💵 Наличные</span><span>💳 Карта</span><span>📱 QR-код</span></div></div>
+                        <textarea class="mp-prev-comment" readonly>№ 544697-1 товаров ВБ выдано, взято 160р, 5%, сотрудник</textarea>
+                        <button type="button" class="mp-prev-btn primary big">✅ Провести</button>
+                    </div>
+                </div>`;
+        }
+        if (tab === 'cart') {
+            return `
+                <div class="mp-prev-card">
+                    <div class="mp-prev-cart-top">
+                        <div><b>Выдача заказа PVZ ДонКлик № 544697-1 товаров</b><small>Ячейка: 5 · Мест: 2 · Сумма: 319,00 ₽</small></div>
+                        <span class="mp-prev-cart-mp">WB</span>
+                    </div>
+                    <div class="mp-prev-cart-meta"><span><b>Получатель:</b> Гусакова Анастасия</span><span><b>Телефон:</b> +7 949 332-08-74</span><span><b>Маркетплейс:</b> Wildberries</span><span><b>Оплата:</b> наличные</span></div>
+                    <div class="mp-prev-grid" style="margin-top:11px;"><span>Сотрудник</span><span>Сво</span><span>Флаер</span><span>Отказ</span><span>ЯМ</span><span>Бесплатный Ozon</span></div>
+                    <div class="mp-prev-pay" style="margin:10px 0;"><span class="alt">💵 Наличные</span><span>💳 Карта</span></div>
+                    <textarea class="mp-prev-comment" readonly>№ 544697-1 товаров ВБ выдано, взято 160р, 5%, сотрудник</textarea>
+                    <button type="button" class="mp-prev-btn primary big" style="margin-top:10px;">✅ Провести все</button>
+                </div>`;
+        }
+        if (tab === 'cash') {
+            return `
+                <div class="mp-prev-kpis">
+                    <div class="mp-prev-kpi"><small>Наличные в кассе</small><b>24 850 ₽</b></div>
+                    <div class="mp-prev-kpi"><small>Картой за неделю</small><b>18 420 ₽</b></div>
+                    <div class="mp-prev-kpi"><small>Касса за сегодня</small><b>6 383 ₽</b></div>
+                </div>
+                <div class="mp-prev-card">
+                    <div class="mp-prev-head"><div><h3>Последние операции</h3><p>Поступления, пакеты и корректировки</p></div><span class="mp-prev-chip">Сегодня</span></div>
+                    <table class="mp-prev-table">
+                        <thead><tr><th>Операция</th><th>Заказ</th><th>Сумма</th></tr></thead>
+                        <tbody>
+                            <tr><td>Поступление · наличные</td><td>544697-1</td><td class="plus">+160 ₽</td></tr>
+                            <tr><td>Поступление · карта</td><td>542859-2</td><td class="plus">+104 ₽</td></tr>
+                            <tr><td>Продажа пакета</td><td>544697-1</td><td class="plus">+10 ₽</td></tr>
+                            <tr><td>Поступление · наличные</td><td>541971-1</td><td class="plus">+83 ₽</td></tr>
+                        </tbody>
+                    </table>
+                </div>`;
+        }
+        return `
+            <div class="mp-prev-card">
+                <div class="mp-prev-head"><div><h3>Приём заказов у курьера</h3><p>Сегодня · 14 заказов · 28 мест</p></div><span class="mp-prev-chip">14</span></div>
+                <div class="mp-prev-search">🔍 Поиск: получатель, номер заказа, штрих-код…</div>
+                <div class="mp-prev-order"><span class="mp-prev-mp">WB</span><div><b>544697-1 товаров</b><span>Гусакова Анастасия · 319 ₽</span></div><em>Ячейка 5</em></div>
+                <div class="mp-prev-order"><span class="mp-prev-mp" style="background:#005bff;">OZ</span><div><b>543493-1 товаров</b><span>Звягинцева Наталья · 284 ₽</span></div><em>Ячейка 2</em></div>
+                <div class="mp-prev-order"><span class="mp-prev-mp" style="background:#ffcc00;color:#1a1a1a;">ЯМ</span><div><b>541729-1 товаров</b><span>Куроедова Оксана · 113 ₽</span></div><em>Ячейка 1</em></div>
+                <div class="mp-prev-btns"><button type="button" class="mp-prev-btn blue">Скачать АПП и принять</button><button type="button" class="mp-prev-btn">Выбрать ячейку</button></div>
+            </div>`;
+    }
+
+    function renderDesignStudio() {
+        const modal = document.getElementById('mp-design-modal');
+        if (!modal) return;
+        const prefs = getUiPrefs();
+
+        modal.querySelectorAll('#mp-design-theme-seg [data-set-theme]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.setTheme === prefs.theme);
+        });
+        modal.querySelectorAll('.mp-design-swatch').forEach(btn => {
+            btn.classList.toggle('active', String(btn.dataset.accent).toLowerCase() === prefs.accent.toLowerCase());
+        });
+        const custom = modal.querySelector('#mp-design-custom-color');
+        if (custom && document.activeElement !== custom) custom.value = prefs.accent;
+        const range = modal.querySelector('#mp-design-radius');
+        if (range) range.value = String(prefs.radius);
+        const out = modal.querySelector('#mp-design-radius-val');
+        if (out) out.textContent = prefs.radius + ' px';
+
+        modal.querySelectorAll('#mp-design-tabs [data-preview]').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.preview === designPreviewTab);
+        });
+
+        const stage = modal.querySelector('#mp-design-preview-stage');
+        if (!stage) return;
+        const nav = [
+            ['accept', '📥', 'Приёмка'],
+            ['issue', '📤', 'Выдача'],
+            ['cart', '🛒', 'Корзина'],
+            ['cash', '💰', 'Касса'],
+            ['more', '⚙', 'Дополнительно']
+        ].map(([key, icon, label]) =>
+            `<div class="mp-prev-nav-item${key === designPreviewTab ? ' active' : ''}"><b>${icon}</b>${label}</div>`
+        ).join('');
+        stage.innerHTML = `
+            <div class="mp-prev-app">
+                <div class="mp-prev-top">
+                    <div class="mp-prev-logo"><span class="mp-prev-logo-mark">MC</span>MultipointColor</div>
+                    <span class="mp-prev-org">📍 славы шахтерской</span>
+                </div>
+                <div class="mp-prev-shell">
+                    <aside class="mp-prev-side">${nav}</aside>
+                    <div class="mp-prev-content">${themePreviewContent(designPreviewTab)}</div>
+                </div>
+            </div>`;
+    }
+
+    // ============================================================
     // 16. ЗАПУСК
     // ============================================================
 
@@ -12248,11 +12996,13 @@
         if (isLoginPage()) return;
 
         ensureStyles();
+        applyUiPreferences(getUiPrefs());
         ensureDesignSwitch();
 
         // Старый дизайн: оставляем сайт как есть, только кнопка возврата
         if (isOldDesign()) return;
 
+        ensureThemeUI();
         installNetworkHooks();
 
         if (moduleSettings.history) initBaseModule();
@@ -12260,12 +13010,14 @@
 
         initMainScreenTools();
         initSiteChrome();
-        initNewYearMode();
+        // Необязательные модули запускаем после первых кадров: интерфейс
+        // появляется быстрее, а снег и синхронизация не задерживают старт.
+        setTimeout(() => { try { initNewYearMode(); } catch (e) { console.error('[MP] Новый год', e); } }, 260);
         autoOpenShipmentSupplier();
         initIssuanceListUI();
         initInventoryUI();
         initCartUI();
-        initYandexSync();
+        setTimeout(() => { try { initYandexSync(); } catch (e) { console.error('[MP] Яндекс Диск', e); } }, 420);
 
         if (isOrderPage()) {
             waitForElement('#button-submit, #button-execute', () => initOrderPanelModule(), 40, 300);
@@ -12294,7 +13046,7 @@
         }
         // В фоновой вкладке requestAnimationFrame может не сработать — таймер
         // гарантированно снимает загрузочный экран после построения темы.
-        setTimeout(hideBootScreen, 90);
+        setTimeout(hideBootScreen, 30);
         requestAnimationFrame(() => requestAnimationFrame(hideBootScreen));
     }
 
@@ -12309,11 +13061,11 @@
             runAppStart();
             return;
         }
-        if (++bootAttempts >= 150) {
+        if (++bootAttempts >= 240) {
             runAppStart();
             return;
         }
-        setTimeout(waitForAppAndStart, 80);
+        setTimeout(waitForAppAndStart, 35);
     }
 
     if (document.readyState === 'loading') {
