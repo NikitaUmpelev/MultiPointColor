@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         MultipointColor v.1 BETA
 // @namespace    http://tampermonkey.net/
-// @version      1.5-beta
+// @version      1.5.5
 // @description  MultipointColor v.1 BETA — тёмная и светлая тема, полноэкранная студия дизайна с живым предпросмотром, выбором и микшированием акцентов, скруглений, своим фоном с размытием, своими иконками маркетплейсов и управлением сезонной темой, ускоренная загрузка без вспышки старого интерфейса, новогодний режим, приёмка, выдача, корзина, ячейки, история, касса, пакеты, база получателей, резервная копия, синхронизация через Яндекс Диск и адаптация для телефонов. Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
 // @downloadURL  https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @updateURL    https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
@@ -208,7 +208,7 @@
                 return String(GM_info.script.version);
             }
         } catch (e) { /* вне Tampermonkey используем значение ниже */ }
-        return '1.5-beta';
+        return '1.5.5';
     })();
     const IS_TEST_BUILD = /-testing$/i.test(SCRIPT_VERSION);
     const UPDATE_FILE_NAME = IS_TEST_BUILD ? 'MultipointColor-testing.user.js' : 'MultipointColor.user.js';
@@ -225,6 +225,17 @@
         return UPDATE_FALLBACK_URL;
     })();
     const SCRIPT_CHANGELOG = [
+        {
+            version: '1.5.5',
+            date: '16.12.2026',
+            title: 'Иконки маркетплейсов в «Заказе в работе» и «Инвентаризации»',
+            items: [
+                'В разделах «Заказы в работе» и «Инвентаризация» теперь показываются фирменные иконки маркетплейсов и цветные полосы, как в приёмке и выдаче.',
+                'Иконки автоматически подхватываются при перерисовке списка сайтом; работают фирменные цвета и загруженные в дизайне свои иконки.',
+                'Устранено кратковременное появление старого интерфейса при загрузке: загрузочный экран теперь создаётся при любом момент запуска скрипта и скрывает старую оболочку до применения новой темы.',
+                'Версия 1.5.5 — тестовая сборка; функции приёмки, выдачи, корзины, кассы и пакетов сохранены.'
+            ]
+        },
         {
             version: '1.5-beta',
             date: '16.12.2026',
@@ -5150,8 +5161,11 @@
         if (!list) return [];
         return Array.from(list.children).filter(el => {
             if (el.tagName !== 'LI') return false;
-            return !!(el.querySelector('.buttons') ||
-                el.querySelector('input[name^="parcels"], input[name^="packages"], input[name="storage[]"]'));
+            if (el.classList.contains('mp-issue-group') || el.classList.contains('center')) return false;
+            if (el.querySelector('input[name^="parcels"], input[name^="packages"], input[name="storage[]"], input[name^="selected"]')) return true;
+            if (el.querySelector('.buttons')) return true;
+            const text = String(el.innerText || el.textContent || '');
+            return /(номер поставщика|отправитель|получатель|поставщик|заказ)\s*:/i.test(text);
         });
     }
 
@@ -10695,6 +10709,7 @@
             if (!list) return;
             if (!document.getElementById('mp-inv-toolbar')) buildInventoryToolbar(content, list);
             enhanceInventoryRows(list);
+            enhanceMarketplaceRows();
             applyInventoryView();
         };
 
@@ -10707,6 +10722,32 @@
         }
         setTimeout(run, 700);
         setTimeout(run, 1600);
+    }
+
+    function initViewedMarketplaceUI() {
+        if (getRoute() !== 'report/viewed') return;
+        const run = () => {
+            try {
+                enhanceMarketplaceRows();
+                const list = getListElement();
+                if (list && !list.__mpViewedObserver) {
+                    list.__mpViewedObserver = new MutationObserver(run);
+                    list.__mpViewedObserver.observe(list, { childList: true });
+                }
+            } catch (e) {
+                console.warn('[MP] Иконки маркетплейсов в заказах в работе', e);
+            }
+        };
+        run();
+        setTimeout(run, 350);
+        setTimeout(run, 900);
+        setTimeout(run, 1800);
+        if (!window.__mpViewedWatch) {
+            window.__mpViewedWatch = setInterval(() => {
+                if (getRoute() !== 'report/viewed') return;
+                run();
+            }, 1500);
+        }
     }
 
     function buildInventoryToolbar(content, list) {
@@ -13471,6 +13512,7 @@
         autoOpenShipmentSupplier();
         initIssuanceListUI();
         initInventoryUI();
+        initViewedMarketplaceUI();
         initCartUI();
         setTimeout(() => { try { initYandexSync(); } catch (e) { console.error('[MP] Яндекс Диск', e); } }, 420);
 
