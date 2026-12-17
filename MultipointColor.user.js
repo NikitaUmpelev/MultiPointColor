@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         MultipointColor v.1 BETA
+// @name         MultipointColor
 // @namespace    http://tampermonkey.net/
-// @version      1.6.3
-// @description  MultipointColor v.1 BETA — автоприём заказов сканером с голосовой озвучкой ячейки, тёмная и светлая тема, полноэкранная студия дизайна с живым предпросмотром, выбором и микшированием акцентов, скруглений, своим фоном с размытием, своими иконками маркетплейсов и управлением сезонной темой, ускоренная загрузка без вспышки старого интерфейса, новогодний режим, приёмка, выдача, корзина, ячейки, история, касса, пакеты, база получателей, резервная копия, синхронизация через Яндекс Диск и адаптация для телефонов. Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
+// @version      2.0
+// @description  MultipointColor 2.0 — стабильная версия: автоприём заказов сканером с голосовой озвучкой ячейки, габаритные, крупногабаритные и составные ячейки (5+г), кнопки «Габарит» и «Габарит+обычная» в приёмке на баланс, тёмная и светлая тема, студия дизайна, новогодний режим, приёмка, выдача, корзина, ячейки, история, касса, пакеты, база получателей, резервная копия, синхронизация через Яндекс Диск и адаптация для телефонов. Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
 // @downloadURL  https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @updateURL    https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor.user.js
 // @match        https://operator.multi-point.org/*
@@ -233,14 +233,14 @@
     // 1. КОНСТАНТЫ, ХРАНИЛИЩЕ, ОБЩИЕ ХЕЛПЕРЫ
     // ============================================================
 
-    const SCRIPT_NAME = 'MultipointColor v.1 BETA';
+    const SCRIPT_NAME = 'MultipointColor';
     const SCRIPT_VERSION = (() => {
         try {
             if (typeof GM_info !== 'undefined' && GM_info && GM_info.script && GM_info.script.version) {
                 return String(GM_info.script.version);
             }
         } catch (e) { /* вне Tampermonkey используем значение ниже */ }
-        return '1.6.3';
+        return '2.0';
     })();
     const IS_TEST_BUILD = /-testing$/i.test(SCRIPT_VERSION);
     const UPDATE_FILE_NAME = IS_TEST_BUILD ? 'MultipointColor-testing.user.js' : 'MultipointColor.user.js';
@@ -257,6 +257,32 @@
         return UPDATE_FALLBACK_URL;
     })();
     const SCRIPT_CHANGELOG = [
+        {
+            version: '2.0',
+            date: '17.12.2026',
+            title: 'Стабильный релиз 2.0',
+            items: [
+                'Скрипт переведён на стабильную версию 2.0 и больше не помечается как BETA.',
+                'В версию 2.0 включён весь предыдущий функционал: приёмка со сканером и голосовой озвучкой, обычные, габаритные (1г, 2г…), крупногабаритные (1кг, 2кг…) и составные (5+г) ячейки, выдача, корзина, касса, пакеты, история, база получателей, резервные копии, синхронизация с Яндекс Диском, темы и студия дизайна, новогодний режим и мобильная адаптация.',
+                'При первом запуске показывается пользовательское соглашение и отказ от ответственности; после принятия оно больше не появляется, но его можно открыть из подвала сайта.',
+                'После установки каждого нового обновления один раз показывается уведомление «Если вы видите это сообщение, значит авто обновление скрипта работает, ура!».',
+                'В подвал сайта добавлены версия скрипта, контакты для жалоб и предложений (umpelevnikita98@gmail.com, ВКонтакте), реквизиты для добровольной поддержки автора, краткий отказ от ответственности и ссылка на пользовательское соглашение.'
+            ]
+        },
+        {
+            version: '1.6.4',
+            date: '17.12.2026',
+            title: 'Габаритные ячейки и пара «габарит+обычная» в приёмке',
+            items: [
+                'В сетку ячеек добавлена отдельная группа «Габаритные ячейки» (1г, 2г, …) — она не связана с крупногабаритными (1кг, …). Теперь в сетке три группы: обычные, габаритные и крупногабаритные.',
+                'В панели «Ячейка в работе» при приёме на баланс добавлены кнопки «Габарит» и «Габарит+обычная».',
+                'Кнопка «Габарит» выбирает минимальную свободную габаритную ячейку (1г, 2г и т. д.); обычная ячейка из предложения системы не занимается и остаётся свободной.',
+                'Кнопка «Габарит+обычная» берёт обычную ячейку из текущего предложения системы (например, 5) и создаёт для неё составную ячейку 5+г: после принятия занимаются обе — и 5, и 5+г.',
+                'Габаритные и составные ячейки не предлагаются автоматически: габаритная выбирается кнопкой или в сетке, составная — только кнопкой «Габарит+обычная».',
+                'При выдаче, отказе и ручном освобождении занятость снимается и с обычной, и с габаритной/составной ячейки одновременно; это учитывается при выборе следующей ячейки и синхронизации.',
+                'Версия 1.6.4 — функции приёмки, выдачи, корзины, кассы и пакетов сохранены.'
+            ]
+        },
         {
             version: '1.6.3',
             date: '16.12.2026',
@@ -1049,6 +1075,19 @@
             .mp-acc-btn.gray { background: var(--mpc-surface-3); border-color: var(--mpc-line); color: var(--mpc-ink-2); }
             .mp-acc-btn.gray:hover { background: #e9eef8; }
             .mp-acc-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+            .mp-acc-placement-row { display: flex; gap: 8px; margin-bottom: 8px; }
+            .mp-acc-placement-row .mp-acc-btn {
+                flex: 1 1 0; width: auto; margin-bottom: 0; padding: 10px 6px;
+                font-size: 11.5px; line-height: 1.25;
+            }
+            .mp-acc-btn.mode.active {
+                background: var(--mpc-warning-soft); border-color: var(--mpc-warning-line);
+                color: var(--mpc-ink); box-shadow: inset 0 0 0 1px var(--mpc-warning-line);
+            }
+            .mp-acc-btn.mode.combined.active {
+                background: var(--mpc-violet-soft); border-color: var(--mpc-primary-line);
+                color: var(--mpc-violet); box-shadow: inset 0 0 0 1px var(--mpc-primary-line);
+            }
             #mp-accept-hint { font-size: 11.5px; color: var(--mpc-ink-3); line-height: 1.45; margin-top: 2px; }
             #mp-accept-hint b { color: var(--mpc-ink); }
 
@@ -2293,6 +2332,59 @@
             body.mp-custom-chrome #content table { font-size: 13px; }
             body.mp-custom-chrome footer { font-family: var(--mpc-font); font-size: 12px; color: var(--mpc-ink-3); }
 
+            /* ================= Соглашение, уведомление обновления и подвал ================= */
+            .mp-agreement-backdrop {
+                position: fixed; inset: 0; background: rgba(5, 10, 22, .62);
+                z-index: 10040; display: none; backdrop-filter: blur(3px);
+            }
+            .mp-agreement-backdrop.show { display: block; }
+            #mp-agreement-modal { width: 760px; }
+            .mp-agreement-lead { margin: 0 0 10px; color: var(--mpc-ink-2); font-size: 12.5px; line-height: 1.5; }
+            .mp-agreement-text {
+                max-height: 48vh; overflow-y: auto; padding: 12px 14px; margin: 10px 0 14px;
+                border: 1px solid var(--mpc-line); border-radius: 11px; background: var(--mpc-surface-2);
+            }
+            .mp-agreement-text p, .mp-agreement-text li {
+                margin: 0 0 8px; color: var(--mpc-ink-2); font-size: 12.5px; line-height: 1.5;
+            }
+            .mp-agreement-text ul { margin: 0 0 8px; padding-left: 19px; }
+            .mp-agreement-text b { color: var(--mpc-ink); }
+            .mp-agreement-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+            .mp-agreement-status { font-size: 11.5px; color: var(--mpc-ink-3); }
+            .mp-agreement-actions .mp-tools-btn { min-height: 40px; padding: 10px 16px; font-size: 13px; }
+            #mp-update-welcome-modal { width: 500px; }
+            .mp-upd-welcome-icon { font-size: 40px; line-height: 1; margin-bottom: 8px; }
+            .mp-upd-welcome-ver {
+                display: inline-block; padding: 3px 8px; border-radius: 7px; margin-bottom: 8px;
+                background: var(--mpc-primary-soft); color: var(--mpc-primary-2); font-size: 11.5px; font-weight: 800;
+            }
+            .mp-upd-welcome-text {
+                padding: 14px 16px; margin: 10px 0 14px; border-radius: 12px;
+                background: var(--mpc-success-soft); border: 1px solid var(--mpc-success-line);
+                color: var(--mpc-ink); font-size: 15px; line-height: 1.5; font-weight: 700;
+            }
+            .mp-footer-extra {
+                max-width: 760px; margin: 10px auto 0; padding: 10px 12px 0; box-sizing: border-box;
+                border-top: 1px dashed var(--mpc-line);
+                font-size: 11.5px; line-height: 1.55; color: var(--mpc-ink-2); text-align: center;
+            }
+            .mp-footer-version { font-weight: 800; color: var(--mpc-ink); margin-bottom: 3px; }
+            .mp-footer-extra a { color: var(--mpc-primary-2); text-decoration: underline; font-weight: 650; }
+            .mp-footer-extra a:hover { color: var(--mpc-primary); }
+            .mp-footer-donate b, .mp-footer-links b { color: var(--mpc-ink); }
+            .mp-footer-disclaimer { margin-top: 4px; color: var(--mpc-ink-3); font-size: 10.5px; line-height: 1.5; }
+            button.mp-footer-agreement-link {
+                border: none; background: none; padding: 0; margin: 0; font: inherit;
+                color: var(--mpc-primary-2); text-decoration: underline; cursor: pointer; font-weight: 650;
+            }
+            button.mp-footer-agreement-link:hover { color: var(--mpc-primary); }
+            @media (max-width: 640px) {
+                .mp-agreement-text { max-height: 42vh; padding: 10px 11px; }
+                .mp-agreement-actions { flex-direction: column; align-items: stretch; }
+                .mp-agreement-actions .mp-tools-btn { width: 100%; }
+                .mp-footer-extra { font-size: 10.5px; }
+            }
+
             /* ================= Крупнее и читаемее ================= */
             .mp-modal { font-size: 14px; }
             .mp-modal h2 { font-size: 21px; }
@@ -2685,6 +2777,9 @@
                 #mp-accept-body { padding: 12px 14px !important; -webkit-overflow-scrolling: touch; }
                 #mp-accept-panel.mp-collapsed #mp-accept-header { border-radius: 16px; }
                 #mp-accept-panel .mp-acc-btn { min-height: 44px; font-size: 13.5px !important; }
+                #mp-accept-panel .mp-acc-placement-row .mp-acc-btn {
+                    min-height: 44px; font-size: 12px !important; padding: 9px 6px !important;
+                }
 
                 /* Модальные окна — на весь экран телефона */
                 .mp-modal {
@@ -3058,47 +3153,97 @@
     // 4. ЯЧЕЙКИ
     // ============================================================
 
-    // Ячейки: обычные номера 1..N и отдельный ряд крупногабаритных (Nкг).
-    // Прежние «5г» и «5+г» больше не используются.
+    // Ячейки: обычные номера 1..N, отдельный ряд габаритных (Nг)
+    // и отдельный ряд крупногабаритных (Nкг).
+    // Составная ячейка «N+г» (габарит+обычная) занимает и обычную N, и N+г.
+    const GABARIT_SUFFIX = 'г';
     const BULKY_SUFFIX = 'кг';
     const CELL_GROUPS = [
         { id: 'normal', title: 'Обычные ячейки', suffix: '', cls: 'mp-section-normal', manual: true },
+        { id: 'g', title: 'Габаритные ячейки', suffix: GABARIT_SUFFIX, cls: 'mp-section-g', manual: true },
         { id: 'kg', title: 'Крупногабаритные (выбираются автоматически)', suffix: BULKY_SUFFIX, cls: 'mp-section-kg', manual: false }
     ];
 
     function getGridState() {
         const s = GM.get('mp_grid_state', {}) || {};
         const normal = parseInt(s.normal, 10);
+        const g = parseInt(s.g, 10);
         const kg = parseInt(s.kg, 10);
-
-        // Разовая миграция со старой схемы «обычные / г / +г / кг»
-        if (s.g !== undefined || s.plusG !== undefined) {
-            const migrated = {
-                normal: Math.max(20, normal > 0 ? normal : 0),
-                kg: Math.max(10, kg > 0 ? kg : 0)
-            };
-            GM.set('mp_grid_state', migrated);
-            return migrated;
-        }
 
         return {
             normal: normal > 0 ? normal : 20,
+            g: g > 0 ? g : 10,
             kg: kg > 0 ? kg : 10
         };
     }
 
-    // Старые коды «5+г» и «5г» приводим к простому номеру «5».
-    // «5кг» не трогаем — это крупногабаритная ячейка.
+    // Сохраняем реальные типы ячеек: «5» — обычная, «5г» — габаритная,
+    // «5+г» — габарит+обычная, «5кг» — крупногабаритная.
     function normalizeCellName(cell) {
         let s = String(cell == null ? '' : cell).trim();
         if (!s) return '';
-        if (/\+г$/i.test(s)) return s.slice(0, -2).trim();
-        if (/^\d+г$/i.test(s)) return s.slice(0, -1).trim();
+        const compact = s.replace(/\s+/g, '');
+        const revCombined = compact.match(/^г\+(\d+)$/i);
+        if (revCombined) return revCombined[1] + '+г';
+        const combined = compact.match(/^(\d+)\+г$/i);
+        if (combined) return combined[1] + '+г';
+        const bulky = compact.match(/^(\d+)кг$/i);
+        if (bulky) return bulky[1] + 'кг';
+        const gabarit = compact.match(/^(\d+)г$/i);
+        if (gabarit) return gabarit[1] + 'г';
         return s;
     }
 
     function isBulkyCell(cell) {
-        return new RegExp(BULKY_SUFFIX + '$', 'i').test(String(cell || '').trim());
+        return /^\d+кг$/i.test(normalizeCellName(cell));
+    }
+
+    function isGabCell(cell) {
+        return /^\d+г$/i.test(normalizeCellName(cell));
+    }
+
+    function parseCombinedCellName(cell) {
+        const name = normalizeCellName(cell);
+        const m = name.match(/^(\d+)\+г$/i);
+        if (!m) return null;
+        return { cell: m[1] + '+г', base: m[1] };
+    }
+
+    function isCombinedCell(cell) {
+        return !!parseCombinedCellName(cell);
+    }
+
+    // Какие записи занятости создаёт ячейка: «5+г» занимает и «5+г», и «5».
+    function getCellOccupancyKeys(cell) {
+        const name = normalizeCellName(cell);
+        if (!name) return [];
+        const combined = parseCombinedCellName(name);
+        if (combined) return [combined.cell, combined.base];
+        return [name];
+    }
+
+    function getCellExtraCells(cell) {
+        const combined = parseCombinedCellName(cell);
+        return combined ? [combined.base] : [];
+    }
+
+    // Все ячейки, которые занимает запись истории (основная и парная).
+    function getItemCellKeys(item) {
+        if (!item) return [];
+        const keys = [];
+        const add = (raw) => {
+            const name = normalizeCellName(raw);
+            if (name && keys.indexOf(name) === -1) keys.push(name);
+        };
+        add(item.cell);
+        getCellOccupancyKeys(item.cell).forEach(add);
+        if (Array.isArray(item.extraCells)) item.extraCells.forEach(add);
+        return keys;
+    }
+
+    function itemOccupiesCell(item, cell) {
+        const name = normalizeCellName(cell);
+        return !!name && getItemCellKeys(item).indexOf(name) !== -1;
     }
 
     // Поставщик «Крупногабарит» — заказ едет в крупногабаритную ячейку
@@ -3170,12 +3315,28 @@
         const counts = {};
         Object.keys(history).forEach(k => {
             const it = history[k];
-            if (!it || !it.cell || isItemIssued(it)) return;
-            const name = normalizeCellName(it.cell);
-            if (!name) return;
-            counts[name] = (counts[name] || 0) + 1;
+            if (!it || isItemIssued(it)) return;
+            getItemCellKeys(it).forEach(name => {
+                counts[name] = (counts[name] || 0) + 1;
+            });
         });
         return counts;
+    }
+
+    // Пересобирает занятость указанных ячеек по активной истории.
+    function rebuildOccupiedForCells(occupied, history, cellNames) {
+        (cellNames || []).forEach(raw => {
+            const name = normalizeCellName(raw);
+            if (!name) return;
+            Object.keys(occupied).forEach(k => {
+                if (normalizeCellName(k) === name) delete occupied[k];
+            });
+            Object.keys(history || {}).forEach(key => {
+                const it = history[key];
+                if (!it || isItemIssued(it)) return;
+                if (getItemCellKeys(it).indexOf(name) !== -1) bumpCell(occupied, name, +1, it);
+            });
+        });
     }
 
     function getCellCount(cell) {
@@ -3278,7 +3439,7 @@
 
         let html = `<button type="button" class="mp-modal-close" id="mp-cells-close">✖ Закрыть</button>
             <h2>🗂 Выбор ячейки</h2>
-            <p style="color:var(--mpc-ink-2);margin:0 0 12px 0;">Нажмите на обычную ячейку — она станет активной. Занятые подсвечены красным, число внутри — сколько мест сейчас хранится. Крупногабаритные ячейки выбираются автоматически.</p>`;
+            <p style="color:var(--mpc-ink-2);margin:0 0 12px 0;">Нажмите на обычную или габаритную ячейку — она станет активной. Занятые подсвечены красным, число внутри — сколько мест сейчас хранится. Крупногабаритные ячейки назначаются автоматически.</p>`;
 
         CELL_GROUPS.forEach(grid => {
             const count = gridState[grid.id];
@@ -3470,6 +3631,8 @@
         const history = GM.get('mp_item_history', {});
         const occupied = getOccupiedCells();
         const now = Date.now();
+        const combined = parseCombinedCellName(cellName);
+        const newCellKeys = getCellOccupancyKeys(cellName);
         let added = 0;
 
         items.forEach(item => {
@@ -3478,11 +3641,12 @@
             if (prev && normalizeCellName(prev.cell) === cellName && prev.status === 'принят на хранение' && Math.abs(now - (prev.acceptedTs || 0)) < 120000) {
                 return;
             }
-            // Если заказ переприняли в другую ячейку — снимаем старый счётчик
-            if (prev && !isItemIssued(prev) && prev.cell && normalizeCellName(prev.cell) !== cellName) {
-                bumpCell(occupied, prev.cell, -1, item);
+            // Если заказ переприняли в другую ячейку — снимаем старые счётчики
+            // (включая обычную ячейку из пары «5+г»).
+            if (prev && !isItemIssued(prev) && prev.cell) {
+                getItemCellKeys(prev).forEach(key => bumpCell(occupied, key, -1, item));
             }
-            history[item.barcode] = {
+            const nextHistory = {
                 barcode: item.barcode,
                 cell: cellName,
                 info: item.info || '',
@@ -3496,14 +3660,20 @@
                 issuedAt: null,
                 issuedTs: null
             };
-            bumpCell(occupied, cellName, +1, item);
+            if (combined) nextHistory.extraCells = [combined.base];
+            history[item.barcode] = nextHistory;
+            newCellKeys.forEach(key => bumpCell(occupied, key, +1, nextHistory));
             added++;
         });
 
         if (!added) return;
         GM.set('mp_item_history', history);
         saveOccupiedCells(occupied);
-        showNotification(`✅ Принято в ячейку ${cellName}: ${added} шт.`, 'ok');
+        if (combined) {
+            showNotification(`✅ Принято в ячейку ${cellName} (заняты ${combined.base} и ${cellName}): ${added} шт.`, 'ok');
+        } else {
+            showNotification(`✅ Принято в ячейку ${cellName}: ${added} шт.`, 'ok');
+        }
     }
 
     function normalizeOrderMatchValue(s) {
@@ -3568,8 +3738,9 @@
         keys.forEach(key => {
             const item = history[key];
             if (!item || isItemIssued(item)) return;
-            const cell = normalizeCellName(item.cell || cellHint);
-            if (cell) affectedCells.add(cell);
+            const itemCells = getItemCellKeys(item);
+            if (itemCells.length) itemCells.forEach(cell => affectedCells.add(cell));
+            else if (cellHint) getCellOccupancyKeys(cellHint).forEach(cell => affectedCells.add(cell));
             item.status = options.status || 'выдан';
             item.issuedAt = new Date().toLocaleString();
             item.issuedTs = Date.now();
@@ -3580,18 +3751,7 @@
         if (changed) {
             // Пересобираем затронутые ячейки по активной истории: так счётчик
             // не остаётся завышенным, даже если раньше он разошёлся с историей.
-            affectedCells.forEach(cell => {
-                const name = normalizeCellName(cell);
-                if (!name) return;
-                Object.keys(occupied).forEach(k => {
-                    if (normalizeCellName(k) === name) delete occupied[k];
-                });
-                Object.keys(history).forEach(key => {
-                    const it = history[key];
-                    if (!it || isItemIssued(it)) return;
-                    if (normalizeCellName(it.cell) === name) bumpCell(occupied, name, +1, it);
-                });
-            });
+            rebuildOccupiedForCells(occupied, history, affectedCells);
             GM.set('mp_item_history', history);
             saveOccupiedCells(occupied);
             refreshTodayStatsWidget();
@@ -3605,11 +3765,13 @@
         const now = Date.now();
         const cell = normalizeCellName(cellName);
         let changed = false;
+        const affectedCells = new Set([cell]);
 
         // Освобождаем не только счётчик, но и позиции в истории
         Object.keys(history).forEach(k => {
             const it = history[k];
-            if (it && normalizeCellName(it.cell) === cell && !isItemIssued(it)) {
+            if (it && itemOccupiesCell(it, cell) && !isItemIssued(it)) {
+                getItemCellKeys(it).forEach(c => affectedCells.add(c));
                 it.status = 'выдан';
                 it.issuedAt = new Date().toLocaleString();
                 it.issuedTs = now;
@@ -3618,10 +3780,7 @@
         });
         if (changed) GM.set('mp_item_history', history);
 
-        Object.keys(occupied).forEach(name => {
-            if (normalizeCellName(name) === cell) delete occupied[name];
-        });
-
+        rebuildOccupiedForCells(occupied, history, affectedCells);
         saveOccupiedCells(occupied);
         refreshTodayStatsWidget();
         showNotification(`🔓 Ячейка ${cell} освобождена вручную`, 'warn');
@@ -3801,7 +3960,8 @@
     ];
     const BACKUP_EXCLUDED_KEYS = [
         'mp_panel_state', 'mp_order_panel_state', 'mp_accept_panel_state', 'mp_last_pre_import',
-        'mp_yandex_sync_token', 'mp_yandex_sync_enabled', 'mp_yandex_sync_meta', 'mp_yandex_device_id'
+        'mp_yandex_sync_token', 'mp_yandex_sync_enabled', 'mp_yandex_sync_meta', 'mp_yandex_device_id',
+        'mp_user_agreement_accepted_v1', 'mp_last_seen_version'
     ];
     const BACKUP_ARRAY_KEYS = ['mp_cash_transactions', 'mp_cash_adjustments', 'mp_cash_encashments', 'mp_packages_log'];
 
@@ -4167,15 +4327,17 @@
         Object.keys(history || {}).forEach(key => {
             const item = history[key];
             if (!item) return;
-            const cell = normalizeCellName(item.cell);
-            if (!cell) return;
-            cellsInHistory.add(cell);
-            if (isItemIssued(item)) return;
-            if (!out[cell]) out[cell] = { count: 0, items: [] };
-            out[cell].count++;
-            if (item.barcode && !out[cell].items.some(x => x && x.barcode === item.barcode)) {
-                out[cell].items.push({ barcode: item.barcode, at: Number(item.acceptedTs) || Date.now() });
-            }
+            const itemCells = getItemCellKeys(item);
+            if (!itemCells.length) return;
+            itemCells.forEach(cell => {
+                cellsInHistory.add(cell);
+                if (isItemIssued(item)) return;
+                if (!out[cell]) out[cell] = { count: 0, items: [] };
+                out[cell].count++;
+                if (item.barcode && !out[cell].items.some(x => x && x.barcode === item.barcode)) {
+                    out[cell].items.push({ barcode: item.barcode, at: Number(item.acceptedTs) || Date.now() });
+                }
+            });
         });
         Object.keys(base).forEach(cell => {
             if (!cellsInHistory.has(cell)) out[cell] = base[cell];
@@ -4447,6 +4609,7 @@
     let pendingHandoverCtx = null;
     let activeAcceptCell = normalizeCellName(GM.get('activeCellForNextOrder', null)) || null;
     let manualAcceptCell = false;
+    let acceptCellMode = 'auto';
     let autoAcceptInFlight = false;
     let scannerSelecting = false;
     let scannerAcceptResetTimer = null;
@@ -4887,6 +5050,10 @@
                 <div id="mp-accept-cell" class="mp-empty">не выбрана</div>
                 <div id="mp-accept-meta"></div>
                 <button type="button" id="mp-accept-pick" class="mp-acc-btn blue">🗂 Выбрать ячейку</button>
+                <div class="mp-acc-placement-row" id="mp-accept-placement-row">
+                    <button type="button" id="mp-accept-gabarit" class="mp-acc-btn mode gabarit" aria-pressed="false" title="Выбрать минимальную свободную габаритную ячейку">📦 Габарит</button>
+                    <button type="button" id="mp-accept-combined" class="mp-acc-btn mode combined" aria-pressed="false" title="Занять обычную ячейку и её габаритную пару">📦 Габарит+обычная</button>
+                </div>
                 <button type="button" id="mp-accept-do" class="mp-acc-btn primary">⬇️ Скачать АПП и принять</button>
                 <button type="button" id="mp-accept-clear" class="mp-acc-btn gray">✖ Сбросить ячейку</button>
                 <div id="mp-accept-hint"></div>
@@ -4926,6 +5093,10 @@
         acceptPanel.querySelector('#mp-accept-pick').onclick = () => {
             openCellsModal(cell => setActiveAcceptCell(cell, { manual: true }), activeAcceptCell);
         };
+        const gabaritBtn = acceptPanel.querySelector('#mp-accept-gabarit');
+        if (gabaritBtn) gabaritBtn.onclick = chooseGabaritAcceptCell;
+        const combinedBtn = acceptPanel.querySelector('#mp-accept-combined');
+        if (combinedBtn) combinedBtn.onclick = chooseCombinedAcceptCell;
         acceptPanel.querySelector('#mp-accept-clear').onclick = () => {
             setActiveAcceptCell(null);
         };
@@ -4943,15 +5114,34 @@
         const doBtn = acceptPanel.querySelector('#mp-accept-do');
         const hintEl = acceptPanel.querySelector('#mp-accept-hint');
         const titleEl = acceptPanel.querySelector('#mp-accept-header-title');
+        const placementRow = acceptPanel.querySelector('#mp-accept-placement-row');
+        const gabaritBtn = acceptPanel.querySelector('#mp-accept-gabarit');
+        const combinedBtn = acceptPanel.querySelector('#mp-accept-combined');
+        const combinedActive = parseCombinedCellName(activeAcceptCell);
         if (titleEl) {
             titleEl.textContent = activeAcceptCell ? '📍 Ячейка: ' + activeAcceptCell : '📍 Ячейка в работе';
+        }
+        if (placementRow) placementRow.classList.toggle('mp-hidden', acceptMode === 'storage');
+        const gabaritOn = !!activeAcceptCell && acceptCellMode === 'gabarit';
+        const combinedOn = !!activeAcceptCell && acceptCellMode === 'combined';
+        if (gabaritBtn) {
+            gabaritBtn.classList.toggle('active', gabaritOn);
+            gabaritBtn.setAttribute('aria-pressed', gabaritOn ? 'true' : 'false');
+        }
+        if (combinedBtn) {
+            combinedBtn.classList.toggle('active', combinedOn);
+            combinedBtn.setAttribute('aria-pressed', combinedOn ? 'true' : 'false');
         }
 
         if (activeAcceptCell) {
             cellEl.textContent = activeAcceptCell;
             cellEl.classList.remove('mp-empty');
-            const n = getCellCount(activeAcceptCell);
-            metaEl.textContent = n > 0 ? `Занято: ${n} ${placesWord(n)}` : 'Свободна';
+            if (combinedActive) {
+                metaEl.textContent = `Габарит + обычная ${combinedActive.base}: будут заняты ${combinedActive.base} и ${combinedActive.cell}`;
+            } else {
+                const n = getCellCount(activeAcceptCell);
+                metaEl.textContent = n > 0 ? `Занято: ${n} ${placesWord(n)}` : 'Свободна';
+            }
         } else {
             cellEl.textContent = 'не выбрана';
             cellEl.classList.add('mp-empty');
@@ -4967,9 +5157,15 @@
             doBtn.classList.remove('mp-hidden');
             doBtn.disabled = false;
             doBtn.textContent = activeAcceptCell ? '⬇️ Скачать АПП и принять' : '🗂 Выбрать ячейку и принять';
-            hintEl.innerHTML = activeAcceptCell
-                ? 'Отметьте места и нажмите «Принять». Ячейка подставится в родную форму.'
-                : 'Нажмите «Принять» — сначала откроется выбор ячейки, затем заказ уйдёт на приём.';
+            if (combinedActive) {
+                hintEl.innerHTML = `Габарит+обычная: после принятия займутся <b>${escHtml(combinedActive.base)}</b> и <b>${escHtml(combinedActive.cell)}</b>.`;
+            } else if (gabaritOn) {
+                hintEl.innerHTML = `Габарит: обычная ячейка не занимается. После принятия займётся только <b>${escHtml(activeAcceptCell)}</b>.`;
+            } else if (activeAcceptCell) {
+                hintEl.innerHTML = 'Отметьте места и нажмите «Принять». Ячейка подставится в родную форму.';
+            } else {
+                hintEl.innerHTML = 'Нажмите «Принять» — сначала откроется выбор ячейки, затем заказ уйдёт на приём.';
+            }
         }
 
         updateStorageRowButtons();
@@ -5047,6 +5243,10 @@
         if (options.manual) manualAcceptCell = true;
         if (options.auto) manualAcceptCell = false;
         if (!cell) manualAcceptCell = false;
+        if (!cell) acceptCellMode = 'auto';
+        else if (options.mode) acceptCellMode = options.mode;
+        else if (options.manual) acceptCellMode = 'manual';
+        else if (options.auto) acceptCellMode = 'auto';
         activeAcceptCell = normalizeCellName(cell) || null;
         GM.set('activeCellForNextOrder', activeAcceptCell);
         updateAcceptPanel();
@@ -5057,6 +5257,48 @@
         if (activeAcceptCell && !options.silent) {
             showNotification(`📍 Активная ячейка: ${activeAcceptCell}`, 'ok');
         }
+    }
+
+    function hasPinnedAcceptOverride() {
+        return acceptCellMode === 'gabarit' || acceptCellMode === 'combined';
+    }
+
+    // «Габарит»: минимальная свободная габаритная ячейка (1г, 2г, …),
+    // обычная ячейка при этом остаётся свободной.
+    function chooseGabaritAcceptCell() {
+        const cell = findNearestFreeCell({ gabarit: true });
+        if (!cell) {
+            showNotification('⚠️ Свободной габаритной ячейки нет', 'warn');
+            return;
+        }
+        setActiveAcceptCell(cell, { manual: true, mode: 'gabarit', silent: true });
+        showNotification(`📦 Габарит → ячейка ${cell}`, 'ok');
+    }
+
+    function getCombinedBaseCell() {
+        const current = normalizeCellName(activeAcceptCell);
+        if (current) {
+            const parsed = parseCombinedCellName(current);
+            if (parsed) {
+                if (getCellCount(parsed.cell) === 0) return parsed.base;
+            } else if (/^\d+$/.test(current)) {
+                return current;
+            }
+        }
+        return findNearestFreeCell();
+    }
+
+    // «Габарит+обычная»: берём обычную ячейку из предложения системы
+    // (например, 5) и занимаем обе — 5 и 5+г.
+    function chooseCombinedAcceptCell() {
+        const base = getCombinedBaseCell();
+        if (!base) {
+            showNotification('⚠️ Нет обычной ячейки для «Габарит+обычная»', 'warn');
+            return;
+        }
+        const cell = base + '+г';
+        setActiveAcceptCell(cell, { manual: true, mode: 'combined', silent: true });
+        showNotification(`📦 Габарит+обычная → ${cell} (займёт ${base} и ${cell})`, 'ok');
     }
 
     function applyStorageBanner(cell) {
@@ -5102,7 +5344,7 @@
             return;
         }
         if (choice.bulky) {
-            if (!isBulkyCell(activeAcceptCell)) {
+            if (!hasPinnedAcceptOverride() && !isBulkyCell(activeAcceptCell)) {
                 setActiveAcceptCell(choice.cell, { silent: true, auto: true });
             }
         } else if (!manualAcceptCell && choice.cell && choice.cell !== activeAcceptCell) {
@@ -7948,7 +8190,7 @@
             </div>
             <h2>Обновления</h2>
             <p class="mp-muted" style="margin-top:0;">Проверка идёт по файлу в GitHub. Обновление устанавливается через Tampermonkey: откроется его страница установки, где нужно подтвердить замену версии. Данные и настройки сохраняются.</p>
-            ${IS_TEST_BUILD ? `<div class="mp-upd-test-note"><b>Тестовая сборка ${escHtml(SCRIPT_VERSION)} — устанавливается по желанию.</b> Она не заменяет стабильную версию 1.3.5-beta. Стабильные версии: 1.4.0-beta, 1.4.5-beta… (последнее число кратно 5). Тестовые: например, 1.3.6-testing (последнее число не кратно 5).</div>` : ''}
+            ${IS_TEST_BUILD ? `<div class="mp-upd-test-note"><b>Тестовая сборка ${escHtml(SCRIPT_VERSION)} — устанавливается по желанию.</b> Она не заменяет стабильную версию 2.0. После установки обновления скрипт покажет уведомление об успешном автообновлении.</div>` : ''}
             <div class="mp-upd-status-card" id="mp-upd-card">
                 <div class="mp-upd-status-top">
                     <div>
@@ -8489,7 +8731,7 @@
             ['Телефон', op.phone || '—'],
             ['Маркетплейс', op.marketplace || '—'],
             ['Ячейка', op.cell || '—'],
-            ['Тип ячейки', op.cell ? (isBulkyCell(op.cell) ? 'Крупногабаритная' : 'Обычная') : '—'],
+            ['Тип ячейки', op.cell ? (isCombinedCell(op.cell) ? 'Габарит+обычная' : (isBulkyCell(op.cell) ? 'Крупногабаритная' : (isGabCell(op.cell) ? 'Габаритная' : 'Обычная'))) : '—'],
             ['Сейчас в ячейке', op.cell ? cellNow + ' ' + placesWord(cellNow) : '—'],
             ['Штрих-код', op.barcode || '—'],
             ['Оплата', PAY_LABELS[op.method] || op.method],
@@ -9325,7 +9567,7 @@
         const history = GM.get('mp_item_history', {});
         return Object.keys(history)
             .map(k => history[k])
-            .filter(it => it && normalizeCellName(it.cell) === target && !isItemIssued(it))
+            .filter(it => it && itemOccupiesCell(it, target) && !isItemIssued(it))
             .sort((a, b) => (getAcceptedTs(b) || 0) - (getAcceptedTs(a) || 0));
     }
 
@@ -9541,17 +9783,12 @@
         const historyCells = new Set();
         Object.keys(history).forEach(k => {
             const it = history[k];
-            if (!it || !it.cell) return;
-            const name = normalizeCellName(it.cell);
-            if (name) historyCells.add(name);
+            if (!it) return;
+            getItemCellKeys(it).forEach(cell => historyCells.add(cell));
         });
-        historyCells.forEach(cell => {
-            Object.keys(occupied).forEach(key => {
-                if (normalizeCellName(key) === cell) delete occupied[key];
-            });
-        });
+        rebuildOccupiedForCells(occupied, {}, historyCells);
 
-        active.forEach(it => bumpCell(occupied, it.cell, +1, it));
+        active.forEach(it => getItemCellKeys(it).forEach(cell => bumpCell(occupied, cell, +1, it)));
         saveOccupiedCells(occupied);
         showNotification('↻ Счётчики ячеек пересчитаны по истории', 'ok');
     }
@@ -9595,10 +9832,12 @@
             issuedTs: null,
             manual: true
         };
+        const extraCells = getCellExtraCells(cellName);
+        if (extraCells.length) item.extraCells = extraCells;
 
         history[barcode] = item;
         const occupied = getOccupiedCells();
-        bumpCell(occupied, cellName, +1, item);
+        getCellOccupancyKeys(cellName).forEach(key => bumpCell(occupied, key, +1, item));
         GM.set('mp_item_history', history);
         saveOccupiedCells(occupied);
         showNotification(`✅ ${barcode} добавлен в ячейку ${cellName}`, 'ok');
@@ -9689,7 +9928,8 @@
         if (!others.length) return '';
 
         const other = others[0];
-        const cell = other.cell;
+        const cell = normalizeCellName(other.cell);
+        if (!cell || isCombinedCell(cell) || isGabCell(cell)) return '';
         const p = parseItemInfo(item);
         const otherP = parseItemInfo(other);
         const who = p.name || otherP.name || 'получателя';
@@ -9741,12 +9981,12 @@
     // Минимальная свободная ячейка. opts.bulky — только крупногабаритные.
     function findNearestFreeCell(opts) {
         const options = opts || {};
-        const wantBulky = !!options.bulky;
+        const targetGroupId = options.bulky ? 'kg' : (options.gabarit ? 'g' : 'normal');
+        const targetGroup = CELL_GROUPS.find(g => g.id === targetGroupId);
+        if (!targetGroup) return '';
         const occupied = getOccupiedCells();
         const historyCounts = getHistoryCellCounts();
-        const groups = CELL_GROUPS
-            .filter(g => wantBulky ? !g.manual : g.manual)
-            .map(g => ({ suffix: g.suffix, count: gridState[g.id] }));
+        const groups = [{ suffix: targetGroup.suffix, count: gridState[targetGroup.id] || 0 }];
 
         const countFor = (cell) => {
             const name = normalizeCellName(cell);
@@ -9797,6 +10037,7 @@
         for (const other of others) {
             const cell = normalizeCellName(other && other.cell);
             if (!cell) continue;
+            if (isCombinedCell(cell) || isGabCell(cell)) continue;
             if (isBulkyCell(cell) !== isBulkyItem(item)) continue;
             return cell;
         }
@@ -9856,7 +10097,7 @@
             return choice;
         }
         if (choice.bulky) {
-            if (!isBulkyCell(activeAcceptCell)) {
+            if (!hasPinnedAcceptOverride() && !isBulkyCell(activeAcceptCell)) {
                 setActiveAcceptCell(choice.cell, { silent: true, auto: true });
             }
         } else if (!manualAcceptCell && choice.cell && choice.cell !== activeAcceptCell) {
@@ -9864,7 +10105,9 @@
         }
         if (!silent) {
             if (choice.bulky) {
-                showNotification(`📦 Крупногабарит → ячейка ${choice.cell}`, 'ok');
+                if (!hasPinnedAcceptOverride()) {
+                    showNotification(`📦 Крупногабарит → ячейка ${choice.cell}`, 'ok');
+                }
             } else if (choice.existing) {
                 showNotification(`⚠️ Заказ уже лежит в ячейке ${choice.cell}`, 'warn');
             } else if (choice.recipient) {
@@ -10686,12 +10929,15 @@
             cellAssignedManually: true,
             cellAssignedAt: now
         });
+        const extraCells = getCellExtraCells(cellName);
+        if (extraCells.length) item.extraCells = extraCells;
+        else delete item.extraCells;
 
         const occupied = getOccupiedCells();
         if (prevActive && prev.cell && normalizeCellName(prev.cell) !== cellName) {
-            bumpCell(occupied, prev.cell, -1, { barcode: item.barcode });
+            getItemCellKeys(prev).forEach(cellKey => bumpCell(occupied, cellKey, -1, { barcode: item.barcode }));
         }
-        bumpCell(occupied, cellName, +1, item);
+        getCellOccupancyKeys(cellName).forEach(cellKey => bumpCell(occupied, cellKey, +1, item));
         history[key] = item;
         GM.set('mp_item_history', history);
         saveOccupiedCells(occupied);
@@ -13384,7 +13630,7 @@
             <div class="mp-design-shell" role="dialog" aria-modal="true" aria-labelledby="mp-design-title">
                 <div class="mp-design-header">
                     <div>
-                        <div class="mp-design-kicker">MultipointColor v.1 BETA</div>
+                        <div class="mp-design-kicker">${SCRIPT_NAME} ${SCRIPT_VERSION}</div>
                         <h2 id="mp-design-title">Дизайн и оформление</h2>
                         <p>Настраивайте тему, цвета, фон и иконки маркетплейсов — изменения применяются сразу.</p>
                     </div>
@@ -13792,6 +14038,163 @@
             </div>`;
     }
     // ============================================================
+    // 15.10. СОГЛАШЕНИЕ, УВЕДОМЛЕНИЕ ОБ ОБНОВЛЕНИИ И ПОДВАЛ
+    // ============================================================
+
+    const AGREEMENT_ACCEPTED_KEY = 'mp_user_agreement_accepted_v1';
+    const LAST_SEEN_VERSION_KEY = 'mp_last_seen_version';
+    const AUTHOR_EMAIL = 'umpelevnikita98@gmail.com';
+    const AUTHOR_VK_URL = 'https://vk.ru/nitronron';
+    const AUTHOR_OZON_PHONE = '+7949991309';
+
+    function isAgreementAccepted() {
+        return GM.get(AGREEMENT_ACCEPTED_KEY, false) === true;
+    }
+
+    function ensureNoticeModals() {
+        if (!document.getElementById('mp-agreement-backdrop')) {
+            const backdrop = document.createElement('div');
+            backdrop.id = 'mp-agreement-backdrop';
+            backdrop.className = 'mp-agreement-backdrop';
+            document.body.appendChild(backdrop);
+        }
+        if (!document.getElementById('mp-agreement-modal')) {
+            const agreement = document.createElement('div');
+            agreement.id = 'mp-agreement-modal';
+            agreement.className = 'mp-modal';
+            document.body.appendChild(agreement);
+        }
+        if (!document.getElementById('mp-update-welcome-modal')) {
+            const welcome = document.createElement('div');
+            welcome.id = 'mp-update-welcome-modal';
+            welcome.className = 'mp-modal';
+            document.body.appendChild(welcome);
+        }
+    }
+
+    function agreementBodyHtml() {
+        return `
+            <p><b>1. Общие положения.</b> MultipointColor — неофициальное пользовательское расширение (userscript) для личного удобства работы с кабинетом оператора ПВЗ. Автор не является представителем, партнёром или аффилированным лицом ООО «Мультипоинт», владельцев сайта, маркетплейсов и иных сервисов. Скрипт не одобрен и не поддерживается ими.</p>
+            <p><b>2. Предоставление «как есть».</b> Скрипт предоставляется «как есть» (as is), без каких-либо гарантий. Автор не гарантирует бесперебойную работу, отсутствие ошибок, совместимость с будущими версиями сайта, сохранность данных и пригодность для конкретных целей.</p>
+            <p><b>3. Осторожное использование.</b> Пользуясь скриптом, вы принимаете риски: возможны сбои, ошибки в ячейках, кассе, истории, синхронизации и отчётах, потеря или искажение данных, конфликт с правилами сайта или работодателя. Используйте скрипт осторожно, проверяйте результат, делайте резервные копии и не полагайтесь на него как на единственный источник данных.</p>
+            <p><b>4. Контент и нейросеть.</b> Код, интерфейс и тексты подготовлены с использованием нейросети (искусственного интеллекта). Несмотря на проверку, возможны ошибки, неточности и устаревшие сведения. Автор не гарантирует полноту и достоверность содержимого.</p>
+            <p><b>5. Отказ от ответственности.</b> Автор не несёт ответственности за любые прямые и косвенные убытки, упущенную выгоду, штрафы, блокировки, претензии третьих лиц, утрату данных или иные последствия использования либо невозможности использования скрипта, включая действия по установке обновлений.</p>
+            <p><b>6. Законность.</b> Вы используете скрипт на собственный риск и обязуетесь соблюдать законодательство Российской Федерации, правила сайта и работодателя. Не используйте скрипт для нарушения прав других лиц и запрещённых действий.</p>
+            <p><b>7. Данные и доступы.</b> Данные хранятся в вашем браузере и, при включении синхронизации, на вашем Яндекс Диске. OAuth-токены, пароли и доступы вы указываете самостоятельно; автор их не запрашивает и не получает. Резервное копирование и защита доступа — ваша ответственность.</p>
+            <p><b>8. Изменения.</b> Скрипт и соглашение могут обновляться и изменяться без отдельного уведомления; актуальная версия соглашения доступна по ссылке в подвале сайта. Продолжение использования после изменений означает согласие с ними.</p>
+            <p><b>9. Добровольная поддержка.</b> Переводы по указанным реквизитам являются добровольной поддержкой автора, не оплатой услуг и не создают гарантий; возврат не предусмотрен.</p>
+            <p><b>10. Несогласие.</b> Если вы не согласны с условиями, прекратите использование скрипта и удалите его.</p>
+            <p><b>Обратная связь:</b> жалобы и предложения — почта <a href="mailto:${escHtml(AUTHOR_EMAIL)}">${escHtml(AUTHOR_EMAIL)}</a>, ВКонтакте: <a href="${escHtml(AUTHOR_VK_URL)}" target="_blank" rel="noopener noreferrer">${escHtml(AUTHOR_VK_URL)}</a>.</p>`;
+    }
+
+    function closeAgreementModal() {
+        const modal = document.getElementById('mp-agreement-modal');
+        if (modal) modal.style.display = 'none';
+        const backdrop = document.getElementById('mp-agreement-backdrop');
+        if (backdrop) backdrop.classList.remove('show');
+    }
+
+    function openAgreementModal(opts) {
+        const options = opts || {};
+        ensureNoticeModals();
+        const modal = document.getElementById('mp-agreement-modal');
+        if (!modal) return;
+        const already = isAgreementAccepted();
+        const blocking = options.blocking === true || !already;
+        modal.innerHTML = `
+            <h2>📜 Пользовательское соглашение и отказ от ответственности</h2>
+            <p class="mp-agreement-lead">${blocking
+                ? 'Пожалуйста, внимательно прочитайте условия и примите их, чтобы продолжить работу с MultipointColor.'
+                : 'Условия соглашения уже приняты. Вы можете перечитать их в любое время.'}</p>
+            <div class="mp-agreement-text">${agreementBodyHtml()}</div>
+            <div class="mp-agreement-actions">
+                <span class="mp-agreement-status">${blocking
+                    ? 'Принятие требуется один раз — больше окно само не появится.'
+                    : 'Условия приняты. Соглашение также доступно по ссылке в подвале сайта.'}</span>
+                ${blocking
+                    ? '<button type="button" class="mp-tools-btn green" id="mp-agreement-accept">Я принимаю условия</button>'
+                    : '<button type="button" class="mp-tools-btn gray" id="mp-agreement-close">Закрыть</button>'}
+            </div>`;
+        const backdrop = document.getElementById('mp-agreement-backdrop');
+        if (backdrop) backdrop.classList.toggle('show', blocking);
+        showScriptModal('mp-agreement-modal');
+        const acceptBtn = modal.querySelector('#mp-agreement-accept');
+        if (acceptBtn) {
+            acceptBtn.onclick = () => {
+                GM.set(AGREEMENT_ACCEPTED_KEY, true);
+                closeAgreementModal();
+                showNotification('✅ Условия соглашения приняты', 'ok');
+                setTimeout(maybeShowUpdateWelcome, 220);
+            };
+        }
+        const closeBtn = modal.querySelector('#mp-agreement-close');
+        if (closeBtn) closeBtn.onclick = closeAgreementModal;
+    }
+
+    function maybeShowUpdateWelcome() {
+        if (!isAgreementAccepted()) return;
+        const seen = String(GM.get(LAST_SEEN_VERSION_KEY, '') || '');
+        if (seen === String(SCRIPT_VERSION)) return;
+        ensureNoticeModals();
+        const modal = document.getElementById('mp-update-welcome-modal');
+        if (!modal) return;
+        GM.set(LAST_SEEN_VERSION_KEY, String(SCRIPT_VERSION));
+        modal.innerHTML = `
+            <div class="mp-upd-welcome-icon">🎉</div>
+            <h2>Обновление установлено!</h2>
+            <div class="mp-upd-welcome-ver">Версия ${escHtml(SCRIPT_VERSION)}</div>
+            <div class="mp-upd-welcome-text">Если вы видите это сообщение, значит авто обновление скрипта работает, ура!</div>
+            <div class="mp-agreement-actions">
+                <span class="mp-agreement-status">Это уведомление показывается один раз после установки каждого обновления.</span>
+                <button type="button" class="mp-tools-btn green" id="mp-update-welcome-ok">Отлично!</button>
+            </div>`;
+        showScriptModal('mp-update-welcome-modal');
+        const okBtn = modal.querySelector('#mp-update-welcome-ok');
+        if (okBtn) okBtn.onclick = () => { modal.style.display = 'none'; };
+    }
+
+    function ensureFooterInfo() {
+        const footer = document.querySelector('footer');
+        if (!footer) return;
+        let box = document.getElementById('mp-footer-extra');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'mp-footer-extra';
+            box.className = 'mp-footer-extra';
+            footer.appendChild(box);
+        }
+        if (box.dataset.mpBuilt === '1') return;
+        box.dataset.mpBuilt = '1';
+        box.innerHTML = `
+            <div class="mp-footer-version">MultipointColor · версия ${escHtml(SCRIPT_VERSION)}</div>
+            <div class="mp-footer-links">Жалобы и предложения: почта <a href="mailto:${escHtml(AUTHOR_EMAIL)}">${escHtml(AUTHOR_EMAIL)}</a> · <a href="${escHtml(AUTHOR_VK_URL)}" target="_blank" rel="noopener noreferrer">ВКонтакте</a></div>
+            <div class="mp-footer-donate">Поддержать автора: Озон Банк, номер <b>${escHtml(AUTHOR_OZON_PHONE)}</b></div>
+            <div class="mp-footer-disclaimer">Автор не несёт ответственности за возможные последствия использования скрипта. Используйте осторожно: код и тексты подготовлены с помощью нейросети и могут содержать ошибки. <button type="button" class="mp-footer-agreement-link" id="mp-footer-agreement-open">Пользовательское соглашение</button>.</div>`;
+        const link = box.querySelector('#mp-footer-agreement-open');
+        if (link) {
+            link.onclick = (e) => {
+                e.preventDefault();
+                openAgreementModal({ blocking: false });
+            };
+        }
+    }
+
+    let scriptNoticesInitialized = false;
+
+    function initScriptNotices() {
+        if (scriptNoticesInitialized) return;
+        scriptNoticesInitialized = true;
+        ensureNoticeModals();
+        ensureFooterInfo();
+        waitForElement('footer', ensureFooterInfo, 20, 300);
+        if (!isAgreementAccepted()) {
+            openAgreementModal({ blocking: true });
+        } else {
+            setTimeout(maybeShowUpdateWelcome, 220);
+        }
+    }
+
+    // ============================================================
     // 16. ЗАПУСК
     // ============================================================
 
@@ -13869,6 +14272,9 @@
         // гарантированно снимает загрузочный экран после построения темы.
         setTimeout(() => hideBootScreen(), 60);
         requestAnimationFrame(() => requestAnimationFrame(() => hideBootScreen()));
+        setTimeout(() => {
+            try { initScriptNotices(); } catch (e) { console.error('[MP] Соглашение/уведомление', e); }
+        }, 550);
     }
 
     function waitForAppAndStart() {
