@@ -266,6 +266,7 @@
                 'В версию 2.0 включён весь предыдущий функционал: приёмка со сканером и голосовой озвучкой, обычные, габаритные (1г, 2г…), крупногабаритные (1кг, 2кг…) и составные (5+г) ячейки, выдача, корзина, касса, пакеты, история, база получателей, резервные копии, синхронизация с Яндекс Диском, темы и студия дизайна, новогодний режим и мобильная адаптация.',
                 'При первом запуске показывается пользовательское соглашение и отказ от ответственности; после принятия оно больше не появляется, но его можно открыть из подвала сайта.',
                 'После установки каждого нового обновления один раз показывается уведомление «Если вы видите это сообщение, значит авто обновление скрипта работает, ура!».',
+                'Заказы с оплатой 0 ₽ (в том числе «Без оплаты») теперь тоже учитываются в счётчике «Выдано заказов» в «Итогах дня».',
                 'В подвал сайта добавлены версия скрипта, контакты для жалоб и предложений (umpelevnikita98@gmail.com, ВКонтакте), реквизиты для добровольной поддержки автора, краткий отказ от ответственности и ссылка на пользовательское соглашение.'
             ]
         },
@@ -1264,7 +1265,7 @@
             .mp-op-refusal-add-btn:hover, .mp-op-yandex-add-btn:hover { background: var(--mpc-success-2); }
             .mp-op-refusal-del-btn, .mp-op-yandex-del-btn { background: var(--mpc-danger-soft); color: var(--mpc-danger-2); border-color: var(--mpc-danger-line); }
             .mp-op-refusal-del-btn:hover, .mp-op-yandex-del-btn:hover { background: #fbe2e1; }
-            .mp-op-refusal-actions, .mp-op-yandex-actions { display: flex; gap: 7px; margin-top: 9px; }
+            .mp-op-refusal-actions, .mp-op-yandex-actions { display: flex; gap: 7px; margin-top: 9px; flex-wrap: wrap; }
             .mp-op-refusal-actions button, .mp-op-yandex-actions button {
                 flex: 1; background: var(--mpc-primary); color: #fff; border: 1px solid var(--mpc-primary);
                 padding: 9px; border-radius: 8px; font-weight: 650; cursor: pointer; font-size: 11px; text-align: center;
@@ -1493,7 +1494,7 @@
                 font-weight: 700; cursor: pointer;
             }
             .mp-cart-row button:hover { background: #e3e7ff; }
-            .mp-cart-sub-actions { display: flex; gap: 7px; }
+            .mp-cart-sub-actions { display: flex; gap: 7px; flex-wrap: wrap; }
             .mp-cart-sub-actions button {
                 flex: 1; border: 1px solid var(--mpc-success-line); border-radius: 8px; padding: 8px 4px;
                 background: var(--mpc-success-soft); color: var(--mpc-success-2); font-weight: 650; font-size: 11px; cursor: pointer;
@@ -3805,7 +3806,7 @@
 
     function recordCashTransaction(amount, method, orderNum, note, meta) {
         const sum = Math.round((Number(amount) || 0) * 100) / 100;
-        if (!sum || sum <= 0) return;
+        if (!Number.isFinite(sum) || sum < 0) return;
         const transactions = GM.get('mp_cash_transactions', []);
         const now = Date.now();
         const cleanOrder = String(orderNum || '').replace(/^№\s*/i, '').replace(/\s*товаров\s*$/i, '').trim();
@@ -3821,6 +3822,7 @@
             orderNum: cleanOrder,
             note: note || ''
         };
+        if (sum === 0) entry.zeroPayment = true;
         if (meta && typeof meta === 'object') {
             ['recipient', 'phone', 'marketplace', 'cell', 'barcode', 'barcodes', 'parcelNumber', 'parcelId', 'companyId', 'packages', 'comment', 'source'].forEach(key => {
                 const value = meta[key];
@@ -4829,8 +4831,13 @@
 
         if (moduleSettings.cash) {
             const revenue = (ctx.taken === null || ctx.taken === undefined) ? ctx.amount : ctx.taken;
-            if (revenue > 0 && ctx.payment && ctx.payment !== 'without-pay') {
-                recordCashTransaction(revenue, ctx.payment, ctx.orderNum, '', ctx.meta);
+            const payMethod = ctx.payment || '';
+            if (revenue > 0 && payMethod && payMethod !== 'without-pay') {
+                recordCashTransaction(revenue, payMethod, ctx.orderNum, '', ctx.meta);
+            } else {
+                const zeroMethod = payMethod && payMethod !== 'without-pay' ? payMethod : 'cash';
+                const zeroNote = payMethod === 'without-pay' ? 'Без оплаты' : 'Оплата 0 ₽';
+                recordCashTransaction(0, zeroMethod, ctx.orderNum, zeroNote, ctx.meta);
             }
             if (ctx.packagesQty > 0) {
                 sellPackages(ctx.packagesQty, ctx.payment || 'cash', ctx.orderNum, ctx.meta);
@@ -6295,24 +6302,51 @@
         return { nz, kf };
     }
 
-    function getMpShortText() {
+    function getNativeOrderPageText() {
         const content = document.getElementById('content');
-        const raw = content ? (content.innerText || '') : '';
-        const clean = raw.toLowerCase().replace(/[\s\n\r;.,:()\-_]+/g, '');
-        const dict = [
-            { keys: ['wildberries', 'вайлдберриз', 'вб'], short: 'ВБ' },
-            { keys: ['ozon', 'озон'], short: 'O-н' },
-            { keys: ['avito', 'авито'], short: 'Авито' },
-            { keys: ['золотоеяблоко', 'зя'], short: 'ЗЯ' },
-            { keys: ['яндексмаркет', 'ям'], short: 'ЯМ' },
-            { keys: ['aliexpress', 'алиэкспресс'], short: 'Али' },
-            { keys: ['крупногабарит', 'кг'], short: 'КГ' }
-        ];
-        for (const entry of dict) {
-            if (entry.keys.some(k => clean.indexOf(k) !== -1)) return entry.short;
+        if (!content) return '';
+        if (!document.getElementById('mp-order-panel') && !document.getElementById('mp-cart-ui')) {
+            return content.textContent || '';
         }
-        if (/(^|[^a-zа-я])(ali|али)([^a-zа-я]|$)/i.test(raw)) return 'Али';
-        return 'Другое';
+        const clone = content.cloneNode(true);
+        clone.querySelectorAll('#mp-order-panel, #mp-cart-ui, #mp-ny-banner, .mp-toast, #mp-today-stats').forEach(el => el.remove());
+        return clone.textContent || '';
+    }
+
+    function getOrderMarketplace() {
+        const form = document.querySelector('#form');
+        if (form) {
+            const selectors = [
+                'input[name="sender"]', 'select[name="sender"]',
+                'input[name="marketplace"]', 'select[name="marketplace"]',
+                'input[name="shop"]', 'select[name="shop"]',
+                'input[name="sender_name"]', 'select[name="sender_name"]'
+            ];
+            for (const selector of selectors) {
+                const fields = form.querySelectorAll(selector);
+                for (const field of fields) {
+                    const selected = field.options && field.selectedOptions && field.selectedOptions[0];
+                    const raw = field.value || (selected ? selected.textContent : '');
+                    const mp = detectMarketplace(raw);
+                    if (mp !== 'Другое') return mp;
+                }
+            }
+            const orderBox = form.closest('.box');
+            const rawText = ((orderBox && orderBox.textContent) || '') + '\n' + (form.textContent || '');
+            const mp = detectMarketplace(rawText);
+            if (mp !== 'Другое') return mp;
+        }
+        const hd = getHeaderData();
+        const rec = getOrderRecipient();
+        const historyInfo = getHistoryMarketplace(hd.nz, rec && rec.name);
+        if (historyInfo && historyInfo.marketplace && historyInfo.marketplace !== 'Другое') {
+            return historyInfo.marketplace;
+        }
+        return detectMarketplace(getNativeOrderPageText());
+    }
+
+    function getMpShortText() {
+        return getOrderMarketplace();
     }
 
     function getKgWeight() {
@@ -7890,7 +7924,7 @@
             ${row('history', '🗂️ История ячеек, касса, база получателей')}
             ${row('tools', '📦 Пакеты, база получателей, копия и импорт')}
             ${row('recipientCellSuggest', '📍 Подставлять ячейку по получателю')}
-            <button type="button" id="mp-save-modules" class="mp-tools-btn green" style="width:100%;margin-top:12px;padding:11px;font-size:14px;">Сохранить и перезагрузить</button>
+                <button type="button" id="mp-save-modules" class="mp-tools-btn green" style="width:100%;margin-top:12px;padding:11px;font-size:14px;">Сохранить и перезагрузить</button>
             <div class="mp-tools-section">
                 <h3>Перенос данных</h3>
                 <p style="color:var(--mpc-ink-2);font-size:12px;margin:0 0 8px 0;">Старый скрипт «Ассистент Multi-Point 2.0» и эта версия используют одни и те же ключи. При замене кода в том же скрипте Tampermonkey данные сохраняются; для отдельной установки загрузите его резервную копию.</p>
@@ -12178,10 +12212,16 @@
         const taken = parseTakenFromComment(comment);
         const revenue = (taken === null || taken === undefined) ? toNumber(amount) : taken;
         const payMethod = method || 'cash';
+        const orderNum = ctx && ctx.num ? ctx.num : '';
+        const meta = buildCartCashMeta(ctx, comment);
         if (revenue > 0 && payMethod && payMethod !== 'without-pay') {
-            recordCashTransaction(revenue, payMethod, ctx && ctx.num ? ctx.num : '', '', buildCartCashMeta(ctx, comment));
-            card.dataset.mpCashRecorded = '1';
+            recordCashTransaction(revenue, payMethod, orderNum, '', meta);
+        } else {
+            const zeroMethod = payMethod && payMethod !== 'without-pay' ? payMethod : 'cash';
+            const zeroNote = payMethod === 'without-pay' ? 'Без оплаты' : 'Оплата 0 ₽';
+            recordCashTransaction(0, zeroMethod, orderNum, zeroNote, meta);
         }
+        card.dataset.mpCashRecorded = '1';
     }
 
     function executeCartItem(key, item, card, nativeCard, getMethod, ctx) {
