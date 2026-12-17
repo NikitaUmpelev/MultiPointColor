@@ -6585,14 +6585,11 @@
                     alert('Не удалось определить сумму заказа.');
                     return;
                 }
-                const sumSot = Math.ceil(base / 2);
                 const sumEmployee = calcEmployeeAmount(base);
                 const mp = getMpShortText();
                 let comment = '';
                 if (type === 'employee') {
                     comment = `${orderNum} товаров ${mp} выдано, взято ${sumEmployee}р, 5%, сотрудник`;
-                } else if (type === 'svo') {
-                    comment = `${orderNum} товаров ${mp} выдано, взято ${sumSot}р, 5%, сво`;
                 } else if (type === 'flyer') {
                     comment = `${orderNum} товаров ${mp} выдано, взято 0р, флаер`;
                 }
@@ -7613,7 +7610,6 @@
                 <div class="mp-op-grid">
                     ${showTemplates ? `
                         <button type="button" class="mp-op-btn" data-type="employee">Сотрудник</button>
-                        <button type="button" class="mp-op-btn" data-type="svo">Сво</button>
                         <button type="button" class="mp-op-btn" data-type="flyer">Флаер</button>
                         <button type="button" class="mp-op-btn danger" data-type="refusal">Отказ</button>
                         <button type="button" class="mp-op-btn yandex" data-type="yandex">🟡 ЯМ выдача</button>
@@ -7638,7 +7634,7 @@
                     <button type="button" id="mp-op-refusal-standard">Посчитать</button>
                     <button type="button" id="mp-op-refusal-employee">Посчитать (сотрудник)</button>
                 </div>
-                <div class="mp-op-hint">Это расчёт комментария для частичного отказа: уменьшите количество в таблице и нажмите «Провести». Полный отказ оформляется кнопкой «Отказ» на сайте.</div>
+                <div class="mp-op-hint">Это расчёт комментария и суммы: при необходимости уменьшите количество в таблице и нажмите «Провести».</div>
             </div>
 
             <div class="mp-op-section mp-op-yandex mp-hidden" id="mp-op-yandex-section">
@@ -7860,8 +7856,9 @@
     function initBaseModule() {
         ensureBaseUI();
         if (!moduleSettings.history) return;
+        if (document.getElementById('mp-menu-wrap')) return;
 
-        const boxCategory = document.querySelector('.box-category');
+        const boxCategory = getNativeMenuCategory();
         if (!boxCategory) return;
 
         if (!document.getElementById('mp-history-btn')) {
@@ -10629,8 +10626,12 @@
         return el;
     }
 
+    function getNativeMenuCategory() {
+        return document.querySelector('#column-left ul.box-category:not(.mp-left-menu)');
+    }
+
     function renderLeftMenu() {
-        const nativeUl = document.querySelector('#column-left ul.box-category');
+        const nativeUl = getNativeMenuCategory();
         if (!nativeUl) return;
         ensureTodayStatsWidget(nativeUl.parentNode);
         if (document.getElementById('mp-menu-wrap')) return;
@@ -11909,7 +11910,6 @@
             ${methods.length ? `<div class="mp-cart-pay">${methods.map(m => `<button type="button" data-method="${m}">${m === 'cash' ? '💵 Наличные' : '💳 Карта'}</button>`).join('')}</div>` : ''}
             <div class="mp-cart-gen">
                 <button type="button" data-gen="employee">Сотрудник</button>
-                <button type="button" data-gen="svo">Сво</button>
                 <button type="button" data-gen="flyer">Флаер</button>
                 <button type="button" data-gen="refusal">Отказ</button>
                 <button type="button" data-gen="yandex">ЯМ</button>
@@ -12133,13 +12133,10 @@
                     return;
                 }
 
-                const sumSot = Math.ceil(ctx.sum / 2);
                 const sumEmployee = calcCartEmployee(ctx.sum, ctx.kg);
                 let comment = '';
                 if (type === 'employee') {
                     comment = `${ctx.num} товаров ${ctx.mp} выдано, взято ${sumEmployee}р, 5%, сотрудник`;
-                } else if (type === 'svo') {
-                    comment = `${ctx.num} товаров ${ctx.mp} выдано, взято ${sumSot}р, 5%, сво`;
                 } else if (type === 'flyer') {
                     comment = `${ctx.num} товаров ${ctx.mp} выдано, взято 0р, флаер`;
                 }
@@ -12642,7 +12639,8 @@
 
     function initMainScreenTools() {
         if (moduleSettings.tools === false) return;
-        const boxCategory = document.querySelector('.box-category');
+        if (document.getElementById('mp-menu-wrap')) return;
+        const boxCategory = getNativeMenuCategory();
         if (!boxCategory) return;
         ensureToolsUI();
         addSidebarItem(boxCategory, 'mp-box-packages-btn', '📦 Продажа пакетов', openPackagesModal);
@@ -13924,7 +13922,7 @@
                     <div class="mp-prev-panel-body">
                         <div class="mp-prev-status">Заказ <b>544697-1</b> · ВБ · К оплате <b>319 ₽</b> · Оплата: наличные</div>
                         <div class="mp-prev-section warm"><h4>📤 Активная выдача</h4><p><b>Ячейка 5</b><br>Гусакова Анастасия Германовна</p></div>
-                        <div class="mp-prev-section"><h4>📝 Способ расчёта</h4><div class="mp-prev-grid"><span>Сотрудник</span><span>Сво</span><span>Флаер</span><span>Отказ</span><span>ЯМ</span><span>Бесплатный Ozon</span></div></div>
+                        <div class="mp-prev-section"><h4>📝 Способ расчёта</h4><div class="mp-prev-grid"><span>Сотрудник</span><span>Флаер</span><span>Отказ</span><span>ЯМ</span><span>Бесплатный Ozon</span></div></div>
                         <div class="mp-prev-section green"><h4>💳 Оплата</h4><div class="mp-prev-pay"><span class="alt">💵 Наличные</span><span>💳 Карта</span><span>📱 QR-код</span></div></div>
                         <textarea class="mp-prev-comment" readonly>№ 544697-1 товаров ВБ выдано, взято 160р, 5%, сотрудник</textarea>
                         <button type="button" class="mp-prev-btn primary big">✅ Провести</button>
@@ -13939,7 +13937,7 @@
                         ${previewMpBadge('wb', 'mp-prev-cart-mp')}
                     </div>
                     <div class="mp-prev-cart-meta"><span><b>Получатель:</b> Гусакова Анастасия</span><span><b>Телефон:</b> +7 949 332-08-74</span><span><b>Маркетплейс:</b> Wildberries</span><span><b>Оплата:</b> наличные</span></div>
-                    <div class="mp-prev-grid" style="margin-top:11px;"><span>Сотрудник</span><span>Сво</span><span>Флаер</span><span>Отказ</span><span>ЯМ</span><span>Бесплатный Ozon</span></div>
+                    <div class="mp-prev-grid" style="margin-top:11px;"><span>Сотрудник</span><span>Флаер</span><span>Отказ</span><span>ЯМ</span><span>Бесплатный Ozon</span></div>
                     <div class="mp-prev-pay" style="margin:10px 0;"><span class="alt">💵 Наличные</span><span>💳 Карта</span></div>
                     <textarea class="mp-prev-comment" readonly>№ 544697-1 товаров ВБ выдано, взято 160р, 5%, сотрудник</textarea>
                     <button type="button" class="mp-prev-btn primary big" style="margin-top:10px;">✅ Провести все</button>
