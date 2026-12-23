@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         MultipointColor v.1 BETA
 // @namespace    http://tampermonkey.net/
-// @version      3.0t2
-// @description  MultipointColor 3.0t2 — тестовая сборка: центр управления модулями, глубокие настройки функций, коэффициентов и формул расчёта, ускоренная загрузка и оптимизированные пересчёты, автоприём заказов сканером с голосовой озвучкой ячейки, габаритные, крупногабаритные и составные ячейки (5+г), ручное присвоение крупногабаритных и составных ячеек, кнопки «Габарит» и «Габарит+обычная» в приёмке на баланс с переходом к следующей свободной ячейке после приёма, переключение на тестовую ветку в разделе обновлений, тёмная и светлая тема, студия дизайна, новогодний режим, приёмка, выдача, корзина, ячейки, история, касса, пакеты, база получателей, резервная копия, синхронизация через Яндекс Диск и адаптация для телефонов. Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
+// @version      3.0t3
+// @description  MultipointColor 3.0t3 — тестовая сборка: оптимизация быстродействия (кэширование формул, сводок кассы, индексов истории и пакетов, разгрузка таймеров и наблюдателей DOM, лёгкая новогодняя анимация), центр управления модулями, глубокие настройки функций, коэффициентов и формул расчёта, ускоренная загрузка, автоприём заказов сканером с голосовой озвучкой ячейки, габаритные, крупногабаритные и составные ячейки (5+г), ручное присвоение крупногабаритных и составных ячеек, кнопки «Габарит» и «Габарит+обычная» в приёмке на баланс с переходом к следующей свободной ячейке после приёма, переключение на тестовую ветку в разделе обновлений, тёмная и светлая тема, студия дизайна, новогодний режим, приёмка, выдача, корзина, ячейки, история, касса, пакеты, база получателей, резервная копия, синхронизация через Яндекс Диск и адаптация для телефонов. Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
 // @downloadURL  https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor-testing.user.js
 // @updateURL    https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor-testing.user.js
 // @match        https://operator.multi-point.org/*
@@ -240,7 +240,7 @@
                 return String(GM_info.script.version);
             }
         } catch (e) { /* вне Tampermonkey используем значение ниже */ }
-        return '3.0t2';
+        return '3.0t3';
     })();
     const IS_TEST_BUILD = /t\d+(?:[-.]|$)/i.test(SCRIPT_VERSION) || /-testing$/i.test(SCRIPT_VERSION);
     const UPDATE_FILE_NAME = IS_TEST_BUILD ? 'MultipointColor-testing.user.js' : 'MultipointColor.user.js';
@@ -251,6 +251,23 @@
     const UPDATE_FALLBACK_URL = UPDATE_CHANNEL_URL;
     const UPDATE_SCRIPT_URL = UPDATE_CHANNEL_URL;
     const SCRIPT_CHANGELOG = [
+        {
+            version: '3.0t3',
+            date: '23.12.2026',
+            title: 'Тестовая сборка: быстродействие и разгрузка фоновых процессов',
+            items: [
+                'Пользовательские формулы компилируются один раз и переиспользуются: пересчёт сумм в выдаче и корзине больше не создаёт новую функцию при каждом обновлении.',
+                'Параметры модулей хранятся в индексе — выбор значения по ключу больше не перебирает весь список настроек.',
+                'Сводка кассы («Итоги дня», остаток, выручка за день и неделю) считается за один проход по операциям и кэшируется до изменения данных.',
+                'Индекс ячеек по истории получателей кэшируется до изменения истории — список выдачи и инвентаризация не пересобирают его при каждом обновлении.',
+                'Определение маркетплейса на странице заказа больше не клонирует весь блок #content каждые две секунды.',
+                'Наблюдатель за списком в приёмке объединяет частые изменения DOM в один отложенный пересчёт.',
+                'Список выдачи и «Просмотренные» больше не обходят все строки каждую секунду без изменений — проверка идёт по количеству строк с периодической полной сверкой.',
+                'Новогодний снег рисуется без дорогой тени на каждой снежинке и с ограничением 30 кадров в секунду.',
+                'Поиск по списку читает текст строки один раз, уменьшено количество лишних запросов к хранилищу пакетов.',
+                'Версия 3.0t3 — все функции 3.0t2 сохранены.'
+            ]
+        },
         {
             version: '2.6',
             date: '22.12.2026',
@@ -823,14 +840,18 @@
         });
         GM.set(MODULE_CONFIG_KEY, out);
     }
+    const MODULE_PARAM_BY_KEY = new Map(MODULE_PARAM_DEFS.map(d => [d.key, d]));
+    const MODULE_FORMULA_BY_KEY = new Map(MODULE_FORMULA_DEFS.map(d => [d.key, d]));
+    const FORMULA_FN_CACHE = new Map();
+    const FORMULA_CACHE_LIMIT = 96;
     function getModuleParam(key) {
-        const def = MODULE_PARAM_DEFS.find(d => d.key === key);
+        const def = MODULE_PARAM_BY_KEY.get(key);
         const v = Number(moduleConfig[key]);
         if (!Number.isFinite(v)) return def ? def.def : 0;
         return def ? Math.min(def.max, Math.max(def.min, v)) : v;
     }
     function getModuleFormula(key) {
-        const def = MODULE_FORMULA_DEFS.find(d => d.key === key);
+        const def = MODULE_FORMULA_BY_KEY.get(key);
         const text = moduleConfig.formulas && moduleConfig.formulas[key];
         return typeof text === 'string' && text.trim() ? text.trim() : (def ? def.def : '');
     }
@@ -838,10 +859,23 @@
         try {
             const code = String(expression || '').trim();
             if (!code || code.length > 800) return fallback;
-            if (/[^0-9A-Za-z_+\-*/%().,<>=!?&|: \t\r\n]/.test(code)) return fallback;
-            if (/\b(?:constructor|prototype|__proto__|window|document|globalThis|self|top|parent|fetch|eval|Function|import|require|process|localStorage|GM_)\b/i.test(code)) return fallback;
             const names = Object.keys(vars);
-            const fn = new Function(...names, '"use strict"; return (' + code + ');');
+            const cacheKey = names.join('\u0001') + '\u0002' + code;
+            let fn = FORMULA_FN_CACHE.get(cacheKey);
+            const cached = FORMULA_FN_CACHE.has(cacheKey);
+            if (!cached) {
+                fn = null;
+                if (!/[^0-9A-Za-z_+\-*/%().,<>=!?&|: \t\r\n]/.test(code) &&
+                    !/\b(?:constructor|prototype|__proto__|window|document|globalThis|self|top|parent|fetch|eval|Function|import|require|process|localStorage|GM_)\b/i.test(code)) {
+                    fn = new Function(...names, '"use strict"; return (' + code + ');');
+                }
+                if (FORMULA_FN_CACHE.size >= FORMULA_CACHE_LIMIT) {
+                    const firstKey = FORMULA_FN_CACHE.keys().next().value;
+                    if (firstKey !== undefined) FORMULA_FN_CACHE.delete(firstKey);
+                }
+                FORMULA_FN_CACHE.set(cacheKey, fn);
+            }
+            if (typeof fn !== 'function') return fallback;
             const value = Number(fn(...names.map(k => vars[k])));
             return Number.isFinite(value) ? value : fallback;
         } catch (e) {
@@ -856,10 +890,12 @@
     let syncReady = false;
 
     const GM_FALLBACK_PREFIX = 'mp_gm_fallback:';
-    const GM_DATA_REV = { history: 0, occupied: 0 };
+    const GM_DATA_REV = { history: 0, occupied: 0, cash: 0, packages: 0 };
     function bumpGmDataRev(key) {
         if (key === 'mp_item_history') GM_DATA_REV.history++;
         else if (key === 'mp_occupied_cells') GM_DATA_REV.occupied++;
+        else if (key === 'mp_cash_transactions' || key === 'mp_cash_adjustments' || key === 'mp_cash_encashments' || key === 'mp_cash_state') GM_DATA_REV.cash++;
+        else if (key === 'mp_packages') GM_DATA_REV.packages++;
     }
     const GM = {
         get(key, def) {
@@ -4332,9 +4368,15 @@
     const PAY_LABELS = { cash: 'Наличные', card: 'Карта', qr: 'QR-код' };
     let packPayMethod = 'cash';
 
+    let packagesStateCache = { rev: -1, value: null };
     function getPackagesState() {
+        if (packagesStateCache.rev === GM_DATA_REV.packages && packagesStateCache.value) {
+            return Object.assign({ stock: 0, price: 10, sold: 0 }, packagesStateCache.value);
+        }
         const s = GM.get('mp_packages', null);
-        return Object.assign({ stock: 0, price: 10, sold: 0 }, s || {});
+        const normalized = Object.assign({ stock: 0, price: 10, sold: 0 }, s || {});
+        packagesStateCache = { rev: GM_DATA_REV.packages, value: normalized };
+        return Object.assign({}, normalized);
     }
 
     function savePackagesState(s) {
@@ -6383,8 +6425,9 @@
 
     function rowMatches(li, tokens) {
         if (!tokens.length) return true;
-        const text = normText(li.innerText);
-        const digits = digitsOnly(li.innerText);
+        const raw = li.innerText;
+        const text = normText(raw);
+        const digits = digitsOnly(raw);
         return tokens.every(tok => {
             if (text.indexOf(tok) !== -1) return true;
             const d = digitsOnly(tok);
@@ -6644,7 +6687,11 @@
 
         // Сайт при сканировании ставит галочку без события change —
         // поэтому список выбранных обновляем ещё и по таймеру.
-        setInterval(updateSelectedItemsList, 1000);
+        // Проверяем чаще (350 мс), но сам обработчик выходит сразу, если
+        // набор галочек не изменился, поэтому расход почти нулевой.
+        if (!window.__mpAcceptSelectedWatch) {
+            window.__mpAcceptSelectedWatch = setInterval(updateSelectedItemsList, 350);
+        }
 
         if (mode === 'storage' || mode === 'shipment') {
             const keepPinned = mode === 'shipment' && hasPinnedAcceptOverride() && activeAcceptCell;
@@ -6766,7 +6813,10 @@
 
         const content = document.getElementById('content');
         if (content && !content.__mpObserver) {
-            content.__mpObserver = new MutationObserver(() => {
+            let pending = false;
+            const runRefresh = () => {
+                pending = false;
+                if (acceptMode === null) return;
                 if (!document.getElementById('mp-list-toolbar')) {
                     ensureListToolbar(mode);
                 } else {
@@ -6778,6 +6828,13 @@
                 syncActiveCellFromNative();
                 hideNativeAcceptanceSearch();
                 updateListCounter();
+            };
+            content.__mpObserver = new MutationObserver(() => {
+                // Сайт и сканер часто меняют DOM пачками — объединяем изменения
+                // в один отложенный пересчёт, чтобы не перерисовывать список на каждый узел.
+                if (pending) return;
+                pending = true;
+                setTimeout(runRefresh, 60);
             });
             content.__mpObserver.observe(content, { childList: true, subtree: true });
         }
@@ -6914,9 +6971,26 @@
         if (!document.getElementById('mp-order-panel') && !document.getElementById('mp-cart-ui')) {
             return content.textContent || '';
         }
-        const clone = content.cloneNode(true);
-        clone.querySelectorAll('#mp-order-panel, #mp-cart-ui, #mp-ny-banner, .mp-toast, #mp-today-stats').forEach(el => el.remove());
-        return clone.textContent || '';
+        // Раньше здесь клонировался весь #content, а вызывалось это каждые 2 секунды.
+        // Собираем текст без клонирования: берём только текстовые узлы и пропускаем
+        // интерфейс расширения и служебные блоки.
+        const skipSelector = '#mp-order-panel, #mp-cart-ui, #mp-ny-banner, .mp-toast, #mp-today-stats, #mp-list-toolbar, #mp-issue-toolbar, #mp-inv-toolbar, .mp-ny-scene, #mp-ny-snow';
+        let out = '';
+        const skip = typeof content.closest === 'function';
+        const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT, {
+            acceptNode(node) {
+                const parent = node.parentElement;
+                if (!parent) return NodeFilter.FILTER_REJECT;
+                if (skip && parent.closest(skipSelector)) return NodeFilter.FILTER_REJECT;
+                return NodeFilter.FILTER_ACCEPT;
+            }
+        });
+        let node;
+        while ((node = walker.nextNode())) {
+            const text = node.nodeValue;
+            if (text && text.trim()) out += text + '\n';
+        }
+        return out;
     }
 
     function getOrderMarketplace() {
@@ -9617,21 +9691,88 @@
         }).join('');
     }
 
+    let cashTotalsCache = { rev: -1, dayStart: 0, sinceStart: 0, value: null };
     function computeCashTotals() {
+        const now = Date.now();
         const day = todayRange();
-        const dayTotals = sumTransactionsInRange(day.start, day.end);
+        const weekStart = mondayOfWeek(now);
         const state = getCashState();
-        const weekStart = mondayOfWeek(Date.now());
-        const weekTotals = sumTransactionsInRange(weekStart, Date.now());
         const sinceStart = state.lastEncashmentAt || weekStart;
-        const sinceTotals = sumTransactionsInRange(sinceStart, Date.now());
-        const allTime = sumTransactionsInRange(0, Date.now());
+        const cached = cashTotalsCache;
+        // todayRange().end — это «сейчас», поэтому в ключ кэша он не входит:
+        // кэш сбрасывается при изменении данных, смене дня или инкассации.
+        if (cached.value && cached.rev === GM_DATA_REV.cash &&
+            cached.dayStart === day.start && cached.sinceStart === sinceStart) {
+            return cached.value;
+        }
+        const transactions = GM.get('mp_cash_transactions', []);
+        const adjustments = GM.get('mp_cash_adjustments', []);
         const encashments = GM.get('mp_cash_encashments', []);
-        const totalEncashments = encashments.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+
+        const dayTotals = { cash: 0, card: 0, qr: 0, adjust: 0, adjCash: 0, adjCard: 0, adjQr: 0, total: 0 };
+        const weekTotals = { cash: 0, card: 0, qr: 0, adjust: 0, adjCash: 0, adjCard: 0, adjQr: 0, total: 0 };
+        const sinceTotals = { cash: 0, card: 0, qr: 0, adjust: 0, adjCash: 0, adjCard: 0, adjQr: 0, total: 0 };
+        const allTime = { cash: 0, card: 0, qr: 0, adjust: 0, adjCash: 0, adjCard: 0, adjQr: 0, total: 0 };
+        let dayCount = 0;
+        let dayCash = 0;
+        let dayCard = 0;
+
+        const addTo = (bucket, method, amount, isAdjustment) => {
+            if (isAdjustment) {
+                const adjKey = { cash: 'adjCash', card: 'adjCard', qr: 'adjQr' }[method] || 'adjCash';
+                bucket[adjKey] += amount;
+                bucket.adjust += amount;
+            } else {
+                bucket[method] += amount;
+            }
+            bucket.total += amount;
+        };
+
+        // Все четыре диапазона считаются за один проход по операциям.
+        for (let i = 0; i < transactions.length; i++) {
+            const t = transactions[i];
+            if (!t) continue;
+            const ts = Number(t.timestamp) || 0;
+            const amount = Number(t.amount) || 0;
+            const method = ['cash', 'card', 'qr'].includes(t.method) ? t.method : 'cash';
+            if (ts <= now) addTo(allTime, method, amount, false);
+            if (ts >= sinceStart && ts <= now) addTo(sinceTotals, method, amount, false);
+            if (ts >= weekStart && ts <= now) addTo(weekTotals, method, amount, false);
+            if (ts >= day.start && ts <= day.end) addTo(dayTotals, method, amount, false);
+            if (ts >= day.start && ts < day.end) {
+                dayCount++;
+                if (t.method === 'cash') dayCash += amount;
+                else if (t.method === 'card') dayCard += amount;
+            }
+        }
+        for (let i = 0; i < adjustments.length; i++) {
+            const a = adjustments[i];
+            if (!a) continue;
+            const ts = Number(a.timestamp) || 0;
+            const amount = Number(a.amount) || 0;
+            const method = ['cash', 'card', 'qr'].includes(a.method) ? a.method : 'cash';
+            if (ts <= now) addTo(allTime, method, amount, true);
+            if (ts >= sinceStart && ts <= now) addTo(sinceTotals, method, amount, true);
+            if (ts >= weekStart && ts <= now) addTo(weekTotals, method, amount, true);
+            if (ts >= day.start && ts <= day.end) addTo(dayTotals, method, amount, true);
+        }
+
+        let totalEncashments = 0;
+        for (let i = 0; i < encashments.length; i++) {
+            const e = encashments[i];
+            if (e) totalEncashments += Number(e.amount) || 0;
+        }
         const cashBalance = allTime.cash + allTime.adjCash - totalEncashments;
         const cardSince = sinceTotals.card + sinceTotals.adjCard;
         const qrSince = sinceTotals.qr + sinceTotals.adjQr;
-        return { dayTotals, weekTotals, cashBalance, cardSince, qrSince, state };
+        const value = { dayTotals, weekTotals, cashBalance, cardSince, qrSince, state, dayCount, dayCash, dayCard };
+        cashTotalsCache = {
+            rev: GM_DATA_REV.cash,
+            dayStart: day.start,
+            sinceStart,
+            value
+        };
+        return value;
     }
 
     const cashView = {
@@ -11052,13 +11193,26 @@
     // ---------- База получателей ----------
 
     function parseItemInfo(item) {
-        const lines = String(item.info || '')
+        if (!item) return { name: '', phone: '', sender: '', sum: null, sumRaw: '', marketplace: 'Другое', parcelNumber: '' };
+        const rawInfo = String(item.info || '');
+        const infoCache = item.__mpParsedInfoCache;
+        if (infoCache && infoCache.info === rawInfo && infoCache.marketplace === item.marketplace) {
+            return infoCache.value;
+        }
+        const lines = rawInfo
             .replace(/<br\s*\/?>/gi, '\n')
             .split('\n')
             .map(s => s.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim())
             .filter(Boolean);
+        const findLine = (label) => {
+            const low = label.toLowerCase();
+            for (let i = 0; i < lines.length; i++) {
+                if (lines[i].toLowerCase().indexOf(low) === 0) return lines[i];
+            }
+            return '';
+        };
         const get = (label) => {
-            const line = lines.find(x => x.toLowerCase().indexOf(label.toLowerCase()) === 0);
+            const line = findLine(label);
             return line ? line.slice(label.length).trim() : '';
         };
         const name = get('Получатель:');
@@ -11077,7 +11231,17 @@
         const marketplace = (item.marketplace && item.marketplace !== 'Другое')
             ? item.marketplace
             : detectMarketplace(sender + ' ' + lines.join(' '));
-        return { name, phone, sender, sum, sumRaw, marketplace, parcelNumber };
+        const value = { name, phone, sender, sum, sumRaw, marketplace, parcelNumber };
+        // Кэш делаем неперечисляемым: он не попадёт в JSON при сохранении истории в GM.
+        try {
+            Object.defineProperty(item, '__mpParsedInfoCache', {
+                value: { info: rawInfo, marketplace: item.marketplace, value },
+                enumerable: false,
+                configurable: true,
+                writable: true
+            });
+        } catch (e) { /* frozen object */ }
+        return value;
     }
 
     function normPersonName(name) {
@@ -11090,6 +11254,8 @@
     }
 
     let recipientOrderIndexCache = { rev: -1, byPhone: new Map(), byName: new Map() };
+    let historyCellIndexCache = { rev: -1, value: null };
+
     function getRecipientOrderIndex() {
         if (recipientOrderIndexCache.rev === GM_DATA_REV.history) return recipientOrderIndexCache;
         const history = GM.get('mp_item_history', {});
@@ -11716,27 +11882,15 @@
         const now = new Date();
         const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
         const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
-
-        // Выполненные заказы = количество успешных операций в кассе за сегодня.
-        let operations = 0;
-        let cash = 0;
-        let card = 0;
-        const transactions = GM.get('mp_cash_transactions', []);
-        (Array.isArray(transactions) ? transactions : []).forEach(t => {
-            if (!t) return;
-            const ts = Number(t.timestamp) || 0;
-            if (ts < start || ts >= end) return;
-            operations++;
-            const amount = Number(t.amount) || 0;
-            if (t.method === 'cash') cash += amount;
-            else if (t.method === 'card') card += amount;
-        });
-
-        // Текущая касса: все поступления наличными + корректировки − инкассации.
         const cashTotals = computeCashTotals();
-        const cashbox = Number(cashTotals && cashTotals.cashBalance) || 0;
-
-        return { issued: operations, cash, card, cashbox, start, end };
+        return {
+            issued: cashTotals.dayCount || 0,
+            cash: cashTotals.dayCash || 0,
+            card: cashTotals.dayCard || 0,
+            cashbox: Number(cashTotals && cashTotals.cashBalance) || 0,
+            start,
+            end
+        };
     }
 
     function refreshTodayStatsWidget() {
@@ -11988,6 +12142,9 @@
     }
 
     function getHistoryCellIndex() {
+        if (historyCellIndexCache.rev === GM_DATA_REV.history && historyCellIndexCache.value) {
+            return historyCellIndexCache.value;
+        }
         const history = GM.get('mp_item_history', {});
         const byBarcode = new Map();
         const byParcel = new Map();
@@ -12012,7 +12169,8 @@
             if (rec) byRecipient.set(rec, cell);
         });
 
-        return { byBarcode, byParcel, byNumber, byRecipient };
+        historyCellIndexCache = { rev: GM_DATA_REV.history, value: { byBarcode, byParcel, byNumber, byRecipient } };
+        return historyCellIndexCache.value;
     }
 
     function readSiteOrderRow(li) {
@@ -12328,29 +12486,43 @@
         if (!window.__mpIssueWatch) {
             window.__mpIssueWatch = setInterval(() => {
                 if (getRoute() !== 'parcel/balance') return;
-                const hasNew = Array.from(document.querySelectorAll('#content ul.list > li')).some(li => {
+                const list = document.querySelector('#content ul.list');
+                if (!list) return;
+                const items = Array.from(list.children);
+                // Быстрая проверка: пока число строк и обработанных строк совпадает,
+                // тяжёлый обход и сравнение всех строк не нужны.
+                let rowsCount = 0;
+                let handledCount = 0;
+                for (let i = 0; i < items.length; i++) {
+                    const li = items[i];
+                    if (li.tagName !== 'LI') continue;
                     const isRow = li.querySelector('.buttons') || li.querySelector('input[name^="selected"]');
-                    return isRow && !li.classList.contains('mp-issue-row');
-                });
-                // Если сайт показал ячейку в строке позже (или подгрузил строки
-                // асинхронно) — подхватываем её вместо кнопки «Присвоить».
+                    if (!isRow) continue;
+                    rowsCount++;
+                    if (li.classList.contains('mp-issue-row')) handledCount++;
+                }
+                const hasNew = rowsCount !== handledCount;
                 let nativeCellUpdated = false;
-                document.querySelectorAll('#content ul.list > li.mp-issue-row').forEach(li => {
-                    if (li.dataset.mpCell) return;
-                    const nativeCell = normalizeCellName(readSiteOrderRow(li).cell);
-                    if (!nativeCell) return;
-                    li.dataset.mpCell = nativeCell;
-                    li.dataset.mpBaseSearch = li.dataset.mpBaseSearch || normSearchText(li.textContent);
-                    li.dataset.mpSearch = li.dataset.mpBaseSearch + ' ' + nativeCell;
-                    ensureOrderCellBadge(li, nativeCell, 'big');
-                    nativeCellUpdated = true;
-                });
+                // Полную сверку ячеек делаем не чаще раза в 5 секунд либо при новых строках.
+                if (hasNew || Date.now() - (window.__mpIssueCellSweepAt || 0) > 5000) {
+                    window.__mpIssueCellSweepAt = Date.now();
+                    list.querySelectorAll(':scope > li.mp-issue-row').forEach(li => {
+                        if (li.dataset.mpCell) return;
+                        const nativeCell = normalizeCellName(readSiteOrderRow(li).cell);
+                        if (!nativeCell) return;
+                        li.dataset.mpCell = nativeCell;
+                        li.dataset.mpBaseSearch = li.dataset.mpBaseSearch || normSearchText(li.textContent);
+                        li.dataset.mpSearch = li.dataset.mpBaseSearch + ' ' + nativeCell;
+                        ensureOrderCellBadge(li, nativeCell, 'big');
+                        nativeCellUpdated = true;
+                    });
+                }
                 if (hasNew || nativeCellUpdated) {
                     ensureIssuanceRows();
                     lastIssuanceRefresh = 0;
                     applyIssuanceList();
                 }
-            }, 1000);
+            }, 1200);
         }
     }
 
@@ -12538,6 +12710,7 @@
             try {
                 enhanceMarketplaceRows();
                 document.querySelectorAll('#content ul.list').forEach(list => {
+                    list.dataset.mpViewedSeen = '1';
                     if (!list.__mpViewedObserver) {
                         list.__mpViewedObserver = new MutationObserver(run);
                         list.__mpViewedObserver.observe(list, { childList: true });
@@ -12554,8 +12727,17 @@
         if (!window.__mpViewedWatch) {
             window.__mpViewedWatch = setInterval(() => {
                 if (getRoute() !== 'report/viewed') return;
+                // Если разметка списка не менялась, пересобирать иконки не нужно.
+                // В подпись входит и признак «список уже обработан» — если сайт
+                // заменит сам <ul> на новый с тем же числом строк, подпись изменится.
+                const sig = Array.from(document.querySelectorAll('#content ul.list'))
+                    .map(list => (list.dataset.mpViewedSeen || '0') + ':' + list.children.length + ':' +
+                        list.querySelectorAll('.mp-mp-row').length + ':' + (list.textContent || '').length)
+                    .join('|');
+                if (sig === window.__mpViewedSig) return;
+                window.__mpViewedSig = sig;
                 run();
-            }, 1500);
+            }, 2000);
         }
     }
 
@@ -12980,7 +13162,7 @@
         if (root && typeof root.__mpUpdateChange === 'function') root.__mpUpdateChange();
     }
 
-    function renderCartPackInfo(card) {
+    function renderCartPackInfo(card, skipTotals) {
         const packInput = card.querySelector('.mp-cart-pack-qty');
         const packInfo = card.querySelector('.mp-cart-pack-info');
         if (!packInput || !packInfo) return;
@@ -12995,11 +13177,16 @@
         const priceText = price > 0 ? `${money(price)}/шт` : 'цена не задана';
         packInfo.textContent = `${qty} шт × ${priceText} = ${money(qty * price)} · остаток ${stock}`;
         refreshChangeCalc(card);
-        updateCartTotalBox();
+        if (!skipTotals) updateCartTotalBox();
     }
 
     function refreshCartPackages() {
-        document.querySelectorAll('.mp-cart-item').forEach(renderCartPackInfo);
+        // Общий итог и сдача пересчитываются один раз в конце,
+        // а не N раз при переборе всех карточек корзины.
+        const cards = document.querySelectorAll('.mp-cart-item');
+        if (!cards.length) return;
+        cards.forEach(card => renderCartPackInfo(card, true));
+        updateCartTotalBox();
     }
 
     function getCartReportData(card) {
@@ -14181,19 +14368,22 @@
             }
             nySnowCtx.beginPath();
             nySnowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-            nySnowCtx.shadowColor = f.blue ? 'rgba(96, 165, 250, .65)' : 'rgba(99, 102, 241, .42)';
-            nySnowCtx.shadowBlur = f.r * 2.8;
             nySnowCtx.fillStyle = f.blue
                 ? `rgba(191, 219, 254, ${f.alpha})`
                 : `rgba(238, 246, 255, ${f.alpha})`;
             nySnowCtx.fill();
         }
-        nySnowCtx.shadowBlur = 0;
     }
 
     function newYearSnowTick(ts) {
         if (!nySnowRunning) return;
-        const dt = nySnowLastTs ? ts - nySnowLastTs : 16.667;
+        // Ограничиваем анимацию 30 кадрами/с:Canvas с десятками частиц
+        // больше не отнимает CPU на каждом кадре дисплея.
+        if (nySnowLastTs && ts - nySnowLastTs < 30) {
+            nySnowRaf = requestAnimationFrame(newYearSnowTick);
+            return;
+        }
+        const dt = nySnowLastTs ? ts - nySnowLastTs : 33.333;
         nySnowLastTs = ts;
         drawNewYearSnow(dt);
         nySnowRaf = requestAnimationFrame(newYearSnowTick);
