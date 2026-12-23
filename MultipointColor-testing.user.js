@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         MultipointColor v.1 BETA
 // @namespace    http://tampermonkey.net/
-// @version      3.0t3
-// @description  MultipointColor 3.0t3 — тестовая сборка: оптимизация быстродействия (кэширование формул, сводок кассы, индексов истории и пакетов, разгрузка таймеров и наблюдателей DOM, лёгкая новогодняя анимация), центр управления модулями, глубокие настройки функций, коэффициентов и формул расчёта, ускоренная загрузка, автоприём заказов сканером с голосовой озвучкой ячейки, габаритные, крупногабаритные и составные ячейки (5+г), ручное присвоение крупногабаритных и составных ячеек, кнопки «Габарит» и «Габарит+обычная» в приёмке на баланс с переходом к следующей свободной ячейке после приёма, переключение на тестовую ветку в разделе обновлений, тёмная и светлая тема, студия дизайна, новогодний режим, приёмка, выдача, корзина, ячейки, история, касса, пакеты, база получателей, резервная копия, синхронизация через Яндекс Диск и адаптация для телефонов. Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
+// @version      3.0t4
+// @description  MultipointColor 3.0t4 — тестовая сборка: исправлен поиск в выдаче заказов (по ФИО, телефону, последним цифрам и любому полю заказа, с активным полем ввода сразу при открытии), заменяемая ячейка прямо в списке выдачи (нажмите на ячейку заказа для замены или снятия, быстрое поле ввода номера в окне выбора ячейки), оптимизация быстродействия, центр управления модулями, глубокие настройки функций, коэффициентов и формул расчёта, ускоренная загрузка, автоприём заказов сканером с голосовой озвучкой ячейки, габаритные, крупногабаритные и составные ячейки (5+г), ручное присвоение крупногабаритных и составных ячеек, кнопки «Габарит» и «Габарит+обычная» в приёмке на баланс с переходом к следующей свободной ячейке после приёма, переключение на тестовую ветку в разделе обновлений, тёмная и светлая тема, студия дизайна, новогодний режим, приёмка, выдача, корзина, ячейки, история, касса, пакеты, база получателей, резервная копия, синхронизация через Яндекс Диск и адаптация для телефонов. Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
 // @downloadURL  https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor-testing.user.js
 // @updateURL    https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor-testing.user.js
 // @match        https://operator.multi-point.org/*
@@ -240,7 +240,7 @@
                 return String(GM_info.script.version);
             }
         } catch (e) { /* вне Tampermonkey используем значение ниже */ }
-        return '3.0t3';
+        return '3.0t4';
     })();
     const IS_TEST_BUILD = /t\d+(?:[-.]|$)/i.test(SCRIPT_VERSION) || /-testing$/i.test(SCRIPT_VERSION);
     const UPDATE_FILE_NAME = IS_TEST_BUILD ? 'MultipointColor-testing.user.js' : 'MultipointColor.user.js';
@@ -251,6 +251,20 @@
     const UPDATE_FALLBACK_URL = UPDATE_CHANNEL_URL;
     const UPDATE_SCRIPT_URL = UPDATE_CHANNEL_URL;
     const SCRIPT_CHANGELOG = [
+        {
+            version: '3.0t4',
+            date: '23.12.2026',
+            title: 'Тестовая сборка: поиск в выдаче и удобная замена ячейки',
+            items: [
+                'Поиск в списке «Выдача заказов» теперь ищет по любым данным заказа: ФИО, телефон, номер заказа (в том числе по последним 4 цифрам без дефиса, например «2271» для «538227-1»), штрих-код, трек-номер, поставщик, отправитель, сумма, даты и ячейка.',
+                'Строка выдачи дополняется телефоном получателя из данных сайта; поиск понимает номера в форматах «+7 949 388-53-06», «8 949…» и по отдельным цифрам.',
+                'Поле поиска в выдаче автоматически получает фокус сразу при открытии — в том числе на узких экранах, и больше не перехватывается скрытым полем сканера сайта. После закрытия окон и клика по строке фокус возвращается в поиск.',
+                'Исправлено открытие первого найденного заказа по Enter из поля поиска выдачи.',
+                'Плашка ячейки в строке выдачи стала кнопкой: нажмите на неё, чтобы заменить ячейку заказа или снять её. Для заказов без ячейки по-прежнему доступна кнопка «Присвоить».',
+                'В окне выбора ячейки появилось быстрое поле ввода номера (5, 5г, 5+г, 5кг) с выбором по Enter и кнопка «Снять ячейку» при замене; занятость ячеек пересчитывается сразу.',
+                'Версия 3.0t4 — все функции 3.0t3 сохранены.'
+            ]
+        },
         {
             version: '3.0t3',
             date: '23.12.2026',
@@ -2023,6 +2037,9 @@
             /* ================= Сетка ячеек ================= */
             #mp-cells-backdrop { position: fixed; inset: 0; background: rgba(23, 31, 46, .45); z-index: 10049; display: none; }
             #mp-cells-modal { width: 720px; }
+            .mp-cells-quick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 12px 0; }
+            .mp-cells-quick input[type="text"] { flex: 1 1 200px; min-width: 150px; padding: 10px 12px; font-size: 13.5px; }
+            .mp-cells-quick .mp-tools-btn { min-height: 38px; }
             #mp-cells-modal .mp-grid-section {
                 margin-bottom: 12px; padding: 11px 12px; border-radius: 11px;
                 border: 1px solid var(--mpc-line); background: var(--mpc-surface);
@@ -2377,6 +2394,8 @@
             }
             #content ul.list > li.mp-issue-row:hover,
             #content ul.list > li.mp-inv-row:hover { border-color: var(--mpc-primary-line); box-shadow: var(--mpc-shadow-3); }
+            .mp-issue-row .mp-issue-phone { margin-top: 2px; }
+            .mp-issue-row .mp-issue-phone span { font-weight: 700; color: var(--mpc-ink); }
             .mp-issue-cell {
                 display: inline-block; margin: 0 8px 6px 0; padding: 3px 9px;
                 border-radius: 999px; font-size: 10.5px; font-weight: 700;
@@ -2395,6 +2414,18 @@
             .mp-issue-cell-big.none { color: var(--mpc-ink-3); }
             .mp-issue-cell-big.none span { color: var(--mpc-ink-3); }
             .mp-issue-cell-big.mp-assignable { pointer-events: auto; }
+            .mp-issue-cell-big.mp-cell-edit {
+                pointer-events: auto; cursor: pointer; padding: 7px 5px; border-radius: 12px;
+                border: 1px dashed transparent; background: transparent;
+                transition: background .15s, border-color .15s, box-shadow .15s;
+            }
+            .mp-issue-cell-big.mp-cell-edit:hover,
+            .mp-issue-cell-big.mp-cell-edit:focus-visible {
+                background: var(--mpc-primary-soft); border-color: var(--mpc-primary-line);
+                box-shadow: var(--mpc-shadow-3); outline: none;
+            }
+            .mp-issue-cell-big.mp-cell-edit span { color: var(--mpc-primary-2); line-height: 1.25; }
+            .mp-issue-cell-big.mp-cell-edit span em { font-style: normal; opacity: .78; }
             .mp-issue-assign-btn {
                 display: inline-flex; align-items: center; justify-content: center;
                 padding: 10px 12px; border: 1px solid var(--mpc-primary-line); border-radius: 10px;
@@ -3813,6 +3844,7 @@
     let cellsModal = null;
     let cellsBackdrop = null;
     let cellsPickHandler = null;
+    let cellsModalOptions = {};
 
     function ensureCellsModal() {
         ensureStyles();
@@ -3890,18 +3922,39 @@
         return max;
     }
 
-    function openCellsModal(onPick, activeCell) {
+    function openCellsModal(onPick, activeCell, options) {
         ensureCellsModal();
         cellsPickHandler = typeof onPick === 'function' ? onPick : null;
+        cellsModalOptions = (options && typeof options === 'object') ? options : {};
         renderCellsModal(activeCell);
         showScriptModal('mp-cells-modal');
         cellsBackdrop.style.display = 'block';
+        if (cellsModalOptions.focusQuick && !IS_MOBILE_DEVICE) {
+            setTimeout(() => {
+                const input = cellsModal && cellsModal.querySelector('#mp-cells-quick-input');
+                if (input && cellsModal.style.display === 'block') {
+                    try { input.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+                }
+            }, 40);
+        }
     }
 
     function closeCellsModal() {
         if (cellsModal) cellsModal.style.display = 'none';
         if (cellsBackdrop) cellsBackdrop.style.display = 'none';
         cellsPickHandler = null;
+        const focusId = cellsModalOptions && cellsModalOptions.returnFocusId;
+        cellsModalOptions = {};
+        if (focusId) {
+            setTimeout(() => {
+                const el = document.getElementById(focusId);
+                if (!el) return;
+                const active = document.activeElement;
+                if (!active || active === document.body || active === document.documentElement) {
+                    try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) { /* ignore */ } }
+                }
+            }, 0);
+        }
     }
 
     function renderCellsModal(activeCell) {
@@ -3911,9 +3964,17 @@
             if (CELL_GROUPS[idx]) scrollPositions[CELL_GROUPS[idx].id] = cont.scrollTop;
         });
 
+        const opts = cellsModalOptions || {};
+        const modalTitle = opts.title || '🗂 Выбор ячейки';
+        const modalHint = opts.hint || 'Нажмите на нужную ячейку — она станет активной. Занятые подсвечены красным, число внутри — сколько мест сейчас хранится. Доступны обычные, габаритные, составные «обычная + габарит» и крупногабаритные ячейки.';
         let html = `<button type="button" class="mp-modal-close" id="mp-cells-close">✖ Закрыть</button>
-            <h2>🗂 Выбор ячейки</h2>
-            <p style="color:var(--mpc-ink-2);margin:0 0 12px 0;">Нажмите на нужную ячейку — она станет активной. Занятые подсвечены красным, число внутри — сколько мест сейчас хранится. Доступны обычные, габаритные, составные «обычная + габарит» и крупногабаритные ячейки.</p>`;
+            <h2>${escHtml(modalTitle)}</h2>
+            <p style="color:var(--mpc-ink-2);margin:0 0 12px 0;">${escHtml(modalHint)}</p>
+            <div class="mp-cells-quick">
+                <input type="text" id="mp-cells-quick-input" placeholder="Быстрый ввод номера: 5, 5г, 5+г, 5кг" autocomplete="off">
+                <button type="button" class="mp-tools-btn" id="mp-cells-quick-ok">Выбрать</button>
+                ${opts.allowClear ? '<button type="button" class="mp-tools-btn gray" id="mp-cells-clear">Снять ячейку</button>' : ''}
+            </div>`;
         const occupiedSnapshot = getOccupiedCells();
         const historySnapshot = getHistoryCellCounts();
         const combinedCount = getCombinedCellModalCount();
@@ -3948,6 +4009,46 @@
         cellsModal.innerHTML = html;
 
         cellsModal.querySelector('#mp-cells-close').onclick = closeCellsModal;
+
+        const quickInput = cellsModal.querySelector('#mp-cells-quick-input');
+        const applyQuickCell = () => {
+            if (!quickInput) return;
+            const raw = String(quickInput.value || '').trim();
+            if (!raw) {
+                try { quickInput.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+                return;
+            }
+            const chosen = normalizeCellName(raw);
+            if (!/^\d+(?:кг|г|\+г)?$/i.test(chosen)) {
+                showNotification('Введите ячейку: например 5, 5г, 5+г или 5кг', 'warn');
+                try { quickInput.focus({ preventScroll: true }); quickInput.select(); } catch (e) { /* ignore */ }
+                return;
+            }
+            const handler = cellsPickHandler;
+            closeCellsModal();
+            if (handler) handler(chosen);
+        };
+        const quickOk = cellsModal.querySelector('#mp-cells-quick-ok');
+        if (quickOk) quickOk.onclick = applyQuickCell;
+        if (quickInput) {
+            quickInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    applyQuickCell();
+                } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeCellsModal();
+                }
+            });
+        }
+        const clearBtn = cellsModal.querySelector('#mp-cells-clear');
+        if (clearBtn) {
+            clearBtn.onclick = () => {
+                const handler = cellsPickHandler;
+                closeCellsModal();
+                if (handler) handler('');
+            };
+        }
 
         cellsModal.querySelectorAll('[data-grid-minus]').forEach(btn => {
             btn.onclick = () => {
@@ -3998,9 +4099,50 @@
         return s;
     }
 
+    // innerText пуст, пока строка скрыта (например, во время загрузочного экрана
+    // с visibility: hidden). В этом случае собираем строки по блочным элементам,
+    // чтобы данные заказа (номер, получатель, телефон и т.д.) не терялись.
+    function getItemTextForLines(li) {
+        if (!li) return '';
+        const visibleText = typeof li.innerText === 'string' ? li.innerText : '';
+        if (visibleText && visibleText.trim()) return visibleText;
+        const parts = [];
+        const pushBreak = () => {
+            if (parts.length && parts[parts.length - 1] !== '\n') parts.push('\n');
+        };
+        const walk = (node) => {
+            if (node.nodeType === 3) {
+                parts.push(node.nodeValue || '');
+                return;
+            }
+            if (node.nodeType !== 1) return;
+            const el = node;
+            if (el.classList && (
+                el.classList.contains('buttons') ||
+                el.classList.contains('image') ||
+                el.classList.contains('mp-issue-cell-big') ||
+                el.classList.contains('mp-issue-group')
+            )) return;
+            if (el.tagName === 'BR') {
+                parts.push('\n');
+                return;
+            }
+            const isBlock = /^(DIV|P|LI|UL|TR|H[1-6])$/.test(el.tagName);
+            if (isBlock) pushBreak();
+            let child = el.firstChild;
+            while (child) {
+                walk(child);
+                child = child.nextSibling;
+            }
+            if (isBlock) pushBreak();
+        };
+        walk(li);
+        return parts.join('');
+    }
+
     function parseItemLines(li) {
-        const raw = String(li && li.innerText ? li.innerText : '')
-            .split('\n')
+        const raw = String(getItemTextForLines(li))
+            .split(/\r?\n/)
             .map(cleanLine)
             .filter(Boolean);
 
@@ -12133,6 +12275,23 @@
         return normText(s).replace(/\s+/g, ' ').trim();
     }
 
+    // «Сжатый» текст для поиска без пробелов и знаков:
+    // «538227-1» → «5382271», «+7 949 388-53-06» → «79493885306».
+    function compactSearchText(s) {
+        return normText(s).replace(/[^0-9a-zа-я]+/g, '');
+    }
+
+    function formatPhoneRu(phone) {
+        const d = digitsOnly(phone);
+        if (d.length === 11 && d[0] === '7') {
+            return `+7 ${d.slice(1, 4)} ${d.slice(4, 7)}-${d.slice(7, 9)}-${d.slice(9)}`;
+        }
+        if (d.length === 10) {
+            return `+7 ${d.slice(0, 3)} ${d.slice(3, 6)}-${d.slice(6, 8)}-${d.slice(8)}`;
+        }
+        return String(phone == null ? '' : phone).trim();
+    }
+
     function normOrderNumber(s) {
         return String(s || '')
             .replace(/\s*товаров\s*$/i, '')
@@ -12243,15 +12402,245 @@
         return (rec && index.byRecipient.get(rec)) || '';
     }
 
+    // Данные заказа из глобального списка сайта (window.parcels / localStorage):
+    // там есть телефон, заказчик, трек-номер и другие поля, которых нет в строке.
+    let siteParcelsStorageCache = { raw: null, map: {} };
+    function getSiteParcelsMap() {
+        const out = {};
+        const add = obj => {
+            if (!obj || typeof obj !== 'object') return;
+            Object.keys(obj).forEach(key => {
+                const it = obj[key];
+                if (it && typeof it === 'object') out[String(key)] = it;
+            });
+        };
+        try { add(PAGE.parcels); } catch (e) { /* ignore */ }
+        if (Object.keys(out).length) return out;
+        // localStorage['parcels'] может быть большим — разбираем только при изменении.
+        try {
+            const raw = localStorage.getItem('parcels');
+            if (raw) {
+                if (raw !== siteParcelsStorageCache.raw) {
+                    const parsed = JSON.parse(raw);
+                    const map = {};
+                    if (parsed && typeof parsed === 'object') {
+                        Object.keys(parsed).forEach(key => {
+                            const it = parsed[key];
+                            if (it && typeof it === 'object') map[String(key)] = it;
+                        });
+                    }
+                    siteParcelsStorageCache = { raw, map };
+                }
+                add(siteParcelsStorageCache.map);
+            }
+        } catch (e) { /* ignore */ }
+        return out;
+    }
+
+    function findSiteParcelForRow(row, parcels) {
+        if (!row || !parcels) return null;
+        const pid = String(row.pid || '').trim();
+        if (pid && parcels[pid]) return parcels[pid];
+        const num = normOrderNumber(row.parcelNumber || row.supplierNum || '');
+        const barcode = String(row.barcode || '').trim();
+        const keys = Object.keys(parcels);
+        for (let i = 0; i < keys.length; i++) {
+            const p = parcels[keys[i]];
+            if (!p) continue;
+            if (barcode && String(p.barcode || '').trim() === barcode) return p;
+            if (num && normOrderNumber(p.parcel_number) === num) return p;
+        }
+        return null;
+    }
+
+    function getIssuanceRowContentHost(li) {
+        if (!li) return null;
+        return Array.from(li.children).find(el =>
+            el.tagName === 'DIV' &&
+            !el.classList.contains('image') &&
+            !el.classList.contains('buttons') &&
+            !el.classList.contains('mp-issue-cell-big') &&
+            !el.classList.contains('mp-issue-group')
+        ) || null;
+    }
+
+    function ensureIssuanceRowPhone(li, phone) {
+        const raw = String(phone || '').trim();
+        if (!li || !raw) return;
+        const formatted = formatPhoneRu(raw);
+        let el = li.querySelector('.mp-issue-phone');
+        if (el) {
+            const val = el.querySelector('span');
+            if (val) val.textContent = formatted;
+            return;
+        }
+        const host = getIssuanceRowContentHost(li);
+        if (!host) return;
+        el = document.createElement('div');
+        el.className = 'mp-issue-phone';
+        el.innerHTML = `<b>Телефон:</b> <span>${escHtml(formatted)}</span>`;
+        const anchor = Array.from(host.children).find(d => /^получатель\s*:/i.test(String(d.textContent || '').replace(/^\s+/, '')));
+        if (anchor && anchor.nextSibling) host.insertBefore(el, anchor.nextSibling);
+        else host.appendChild(el);
+    }
+
+    function rebuildIssuanceSearchIndex(li) {
+        if (!li) return;
+        const base = li.dataset.mpBaseSearch || '';
+        const extra = li.dataset.mpExtraSearch || '';
+        const cell = li.dataset.mpCell || '';
+        const full = [base, extra, cell].filter(Boolean).join(' ');
+        li.dataset.mpSearch = normSearchText(full);
+        li.dataset.mpCompact = compactSearchText(full);
+    }
+
+    function appendIssuanceBaseSearch(li, values) {
+        if (!li) return false;
+        const list = Array.isArray(values) ? values : [values];
+        let base = li.dataset.mpBaseSearch || '';
+        let changed = false;
+        list.forEach(raw => {
+            const val = normSearchText(raw);
+            if (!val) return;
+            if (base.indexOf(val) === -1) {
+                base = base ? base + ' ' + val : val;
+                changed = true;
+            }
+        });
+        if (changed) li.dataset.mpBaseSearch = base;
+        return changed;
+    }
+
+    function enrichIssuanceRowFromParcels(li, row) {
+        if (!li || li.dataset.mpSiteData === '1') return false;
+        const parcels = getSiteParcelsMap();
+        const parcel = findSiteParcelForRow(row, parcels);
+        if (!parcel) return false;
+        li.dataset.mpSiteData = '1';
+
+        const values = [];
+        [
+            'parcel_number', 'recipient', 'telephone', 'customer', 'supplier', 'sender',
+            'store', 'track_number', 'order_number', 'barcode', 'price', 'weight',
+            'quantity', 'date_delivery', 'date_cancel', 'company_id'
+        ].forEach(key => {
+            const v = parcel[key];
+            if (v !== undefined && v !== null && String(v).trim() !== '') values.push(String(v));
+        });
+
+        const phone = String(parcel.telephone || '').trim();
+        if (phone) {
+            if (!li.dataset.mpPhone) li.dataset.mpPhone = phone;
+            ensureIssuanceRowPhone(li, phone);
+        }
+        if (!li.dataset.mpBarcode && parcel.barcode) {
+            li.dataset.mpBarcode = String(parcel.barcode).trim();
+        }
+
+        if (values.length && appendIssuanceBaseSearch(li, values)) rebuildIssuanceSearchIndex(li);
+        return true;
+    }
+
+    function enrichPendingIssuanceRows() {
+        const list = document.querySelector('#content ul.list');
+        if (!list) return 0;
+        const pending = [];
+        for (let i = 0; i < list.children.length; i++) {
+            const li = list.children[i];
+            if (li.classList.contains('mp-issue-row') && li.dataset.mpSiteData !== '1') pending.push(li);
+        }
+        if (!pending.length) return 0;
+        const parcels = getSiteParcelsMap();
+        if (!Object.keys(parcels).length) return 0;
+        let count = 0;
+        pending.forEach(li => {
+            const row = {
+                pid: li.dataset.mpPid || '',
+                barcode: li.dataset.mpBarcode || '',
+                parcelNumber: li.dataset.mpParcelNumber || '',
+                supplierNum: li.dataset.mpOrderNum || li.dataset.mpParcelNumber || ''
+            };
+            if (enrichIssuanceRowFromParcels(li, row)) count++;
+            else li.dataset.mpSiteData = '1'; // данных для этой строки нет — не проверяем повторно
+        });
+        return count;
+    }
+
+    function issuanceRowMatches(li, normalizedQuery) {
+        const q = normalizedQuery === undefined ? '' : String(normalizedQuery || '');
+        if (!q) return true;
+        const hay = li.dataset.mpSearch || '';
+        if (hay.indexOf(q) !== -1) return true;
+        const compactHay = li.dataset.mpCompact || compactSearchText(hay);
+        const tokens = q.split(' ').filter(Boolean);
+        if (!tokens.length) return true;
+        return tokens.every(tok => {
+            if (hay.indexOf(tok) !== -1) return true;
+            const compactTok = compactSearchText(tok);
+            if (!compactTok) return false;
+            if (compactHay.indexOf(compactTok) !== -1) return true;
+            // Российские телефоны: «8 949…» и «+7 949…» ищем в обоих форматах.
+            if (/^8\d{10}$/.test(compactTok)) return compactHay.indexOf('7' + compactTok.slice(1)) !== -1;
+            if (/^7\d{10}$/.test(compactTok)) return compactHay.indexOf(compactTok.slice(1)) !== -1;
+            return false;
+        });
+    }
+
+    function findIssuanceHistoryKey(history, params) {
+        const p = params || {};
+        const barcode = String(p.barcode || '').trim();
+        if (barcode && history[barcode]) return barcode;
+        const rowPid = String(p.rowPid || '').trim();
+        const normNum = normOrderNumber(p.supplierNum || p.parcelNumber || '');
+        let found = '';
+        Object.keys(history).some(key => {
+            const it = history[key];
+            if (!it) return false;
+            if (rowPid && String(it.parcelId || '') === rowPid) {
+                found = key;
+                return true;
+            }
+            if (normNum && normOrderNumber(it.parcelNumber || it.supplierNum || '') === normNum) {
+                found = key;
+                return true;
+            }
+            return false;
+        });
+        return found;
+    }
+
+    function openIssuanceCellPicker(li, currentCell) {
+        const cell = normalizeCellName(currentCell);
+        const rowText = li ? (li.dataset.mpOrderNum || li.dataset.mpParcelNumber || '') : '';
+        const orderRef = rowText ? ` № ${rowText}` : '';
+        openCellsModal(chosen => {
+            if (chosen) assignIssuanceOrderCell(li, chosen);
+            else clearIssuanceOrderCell(li);
+            setTimeout(() => focusIssuanceSearch(true), 0);
+        }, cell, {
+            allowClear: !!cell,
+            focusQuick: true,
+            returnFocusId: 'mp-issue-search',
+            title: cell ? `🗂 Замена ячейки (${cell})` : '🗂 Присвоить ячейку заказу',
+            hint: cell
+                ? `Сейчас заказ${orderRef} в ячейке ${cell}. Нажмите на другую ячейку или введите её номер, чтобы заменить.`
+                : `Выберите ячейку для заказа${orderRef}: нажмите на нужную или введите номер.`
+        });
+    }
+
     function assignIssuanceOrderCell(li, cell) {
+        if (!li) return;
         const cellName = normalizeCellName(cell);
-        if (!li || !cellName) return;
+        if (!cellName) {
+            clearIssuanceOrderCell(li);
+            return;
+        }
 
         const row = readSiteOrderRow(li);
+        enrichIssuanceRowFromParcels(li, row);
         const rowPid = String(row.pid || li.dataset.mpPid || '').trim();
         const rowCid = String(row.cid || li.dataset.mpCid || '').trim();
         const rowNum = row.parcelNumber || row.supplierNum || li.dataset.mpParcelNumber || '';
-        const normNum = normOrderNumber(row.supplierNum || rowNum);
         const history = GM.get('mp_item_history', {});
         let barcode = String(li.dataset.mpBarcode || row.barcode || '').trim();
         if (!barcode) {
@@ -12259,23 +12648,12 @@
             if (bcEl) barcode = String(bcEl.getAttribute('data-barcode') || '').trim();
         }
 
-        let existingKey = '';
-        if (barcode && history[barcode]) existingKey = barcode;
-        if (!existingKey) {
-            Object.keys(history).some(key => {
-                const it = history[key];
-                if (!it) return false;
-                if (rowPid && String(it.parcelId || '') === rowPid) {
-                    existingKey = key;
-                    return true;
-                }
-                if (normNum && normOrderNumber(it.parcelNumber || it.supplierNum || '') === normNum) {
-                    existingKey = key;
-                    return true;
-                }
-                return false;
-            });
-        }
+        const existingKey = findIssuanceHistoryKey(history, {
+            barcode,
+            rowPid,
+            supplierNum: row.supplierNum,
+            parcelNumber: rowNum
+        });
 
         if (!barcode) {
             if (existingKey) barcode = existingKey;
@@ -12313,24 +12691,66 @@
             cellAssignedManually: true,
             cellAssignedAt: now
         });
+        if (!prev) item.createdFromIssuanceCell = true;
         const extraCells = getCellExtraCells(cellName);
         if (extraCells.length) item.extraCells = extraCells;
         else delete item.extraCells;
 
         const occupied = getOccupiedCells();
-        if (prevActive && prev.cell && normalizeCellName(prev.cell) !== cellName) {
-            getItemCellKeys(prev).forEach(cellKey => bumpCell(occupied, cellKey, -1, { barcode: item.barcode }));
-        }
-        getCellOccupancyKeys(cellName).forEach(cellKey => bumpCell(occupied, cellKey, +1, item));
+        const affectedCells = [];
+        if (prev) getItemCellKeys(prev).forEach(c => affectedCells.push(c));
+        getCellOccupancyKeys(cellName).forEach(c => affectedCells.push(c));
         history[key] = item;
+        rebuildOccupiedForCells(occupied, history, affectedCells);
         GM.set('mp_item_history', history);
         saveOccupiedCells(occupied);
 
         li.dataset.mpCell = cellName;
-        li.dataset.mpSearch = (li.dataset.mpBaseSearch || normSearchText(li.textContent)) + ' ' + cellName;
+        rebuildIssuanceSearchIndex(li);
         ensureOrderCellBadge(li, cellName, 'big');
         applyIssuanceList();
         showNotification(`📍 Заказ ${row.supplierNum || item.barcode} перемещён в ячейку ${cellName}`, 'ok');
+    }
+
+    function clearIssuanceOrderCell(li) {
+        if (!li) return;
+        const row = readSiteOrderRow(li);
+        const rowPid = String(row.pid || li.dataset.mpPid || '').trim();
+        const rowNum = row.parcelNumber || row.supplierNum || li.dataset.mpParcelNumber || '';
+        let barcode = String(li.dataset.mpBarcode || row.barcode || '').trim();
+        if (!barcode) {
+            const bcEl = li.querySelector('[data-barcode]');
+            if (bcEl) barcode = String(bcEl.getAttribute('data-barcode') || '').trim();
+        }
+        const history = GM.get('mp_item_history', {});
+        const existingKey = findIssuanceHistoryKey(history, {
+            barcode,
+            rowPid,
+            supplierNum: row.supplierNum,
+            parcelNumber: rowNum
+        });
+        if (existingKey && history[existingKey]) {
+            const prev = history[existingKey];
+            const occupied = getOccupiedCells();
+            const affectedCells = getItemCellKeys(prev);
+            if (prev.createdFromIssuanceCell) {
+                delete history[existingKey];
+            } else {
+                prev.cell = '';
+                delete prev.extraCells;
+                delete prev.cellAssignedManually;
+                delete prev.cellAssignedAt;
+                history[existingKey] = prev;
+            }
+            rebuildOccupiedForCells(occupied, history, affectedCells);
+            GM.set('mp_item_history', history);
+            saveOccupiedCells(occupied);
+        }
+        li.dataset.mpCell = '';
+        rebuildIssuanceSearchIndex(li);
+        ensureOrderCellBadge(li, '', 'big');
+        applyIssuanceList();
+        showNotification(`🗂 Ячейка снята с заказа ${row.supplierNum || rowNum || ''}`.trim(), 'warn');
     }
 
     function ensureOrderCellBadge(li, cell, place) {
@@ -12341,10 +12761,29 @@
                 big.className = 'mp-issue-cell-big';
                 li.appendChild(big);
             }
+            big.onclick = null;
+            big.onkeydown = null;
+            big.removeAttribute('role');
+            big.removeAttribute('aria-label');
+            big.removeAttribute('tabindex');
             if (cell) {
                 big.classList.remove('mp-assignable');
-                big.innerHTML = `<b>${escHtml(cell)}</b><span>ячейка</span>`;
+                big.classList.add('mp-cell-edit');
+                big.setAttribute('role', 'button');
+                big.setAttribute('tabindex', '0');
+                big.setAttribute('aria-label', `Ячейка ${cell}. Нажмите, чтобы заменить`);
+                big.title = `Ячейка ${cell}. Нажмите, чтобы заменить`;
+                big.innerHTML = `<b>${escHtml(cell)}</b><span>ячейка · <em>заменить</em></span>`;
+                const openPicker = (e) => {
+                    if (e) { e.preventDefault(); e.stopPropagation(); }
+                    openIssuanceCellPicker(li, cell);
+                };
+                big.onclick = openPicker;
+                big.onkeydown = (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') openPicker(e);
+                };
             } else {
+                big.classList.remove('mp-cell-edit');
                 big.classList.add('mp-assignable');
                 big.innerHTML = '<button type="button" class="mp-issue-assign-btn" title="Назначить ячейку заказу">Присвоить</button>';
                 const assignBtn = big.querySelector('.mp-issue-assign-btn');
@@ -12352,7 +12791,7 @@
                     assignBtn.onclick = (e) => {
                         e.preventDefault();
                         e.stopPropagation();
-                        openCellsModal(chosen => assignIssuanceOrderCell(li, chosen), '');
+                        openIssuanceCellPicker(li, '');
                     };
                 }
             }
@@ -12409,13 +12848,30 @@
             li.dataset.mpSupplier = row.supplier || '';
             li.dataset.mpSumRaw = row.sumRaw || '';
             li.dataset.mpBaseSearch = normSearchText(li.textContent);
-            li.dataset.mpCell = cell;
-            li.dataset.mpSearch = li.dataset.mpBaseSearch + ' ' + cell;
-            ensureOrderCellBadge(li, cell, 'big');
+            li.dataset.mpExtraSearch = '';
+            li.dataset.mpCell = cell || '';
+            rebuildIssuanceSearchIndex(li);
+            // Дополняем строку телефоном и остальными полями из данных сайта
+            enrichIssuanceRowFromParcels(li, row);
+            ensureOrderCellBadge(li, cell || '', 'big');
         });
 
         enhanceMarketplaceRows();
         return rows;
+    }
+
+    function focusIssuanceSearch(force) {
+        const input = document.getElementById('mp-issue-search');
+        if (!input) return false;
+        const active = document.activeElement;
+        if (!force && active && active !== input) {
+            const hiddenNative = active.id === 'scan-input' ||
+                (active.closest && active.closest('.box-filter, .mp-native-hidden')) ||
+                (active.classList && active.classList.contains('mp-native-hidden'));
+            if (!hiddenNative && active !== document.body && active !== document.documentElement) return false;
+        }
+        try { input.focus({ preventScroll: true }); } catch (e) { try { input.focus(); } catch (e2) { /* ignore */ } }
+        return document.activeElement === input;
     }
 
     function initIssuanceListUI() {
@@ -12428,6 +12884,7 @@
         if (!list || !list.querySelector('li')) return;
         if (document.getElementById('mp-issue-toolbar')) {
             applyIssuanceList();
+            focusIssuanceSearch(false);
             return;
         }
 
@@ -12439,7 +12896,7 @@
         tb.className = 'mp-smart-toolbar';
         tb.innerHTML = `
             <div class="mp-smart-row">
-                <input type="text" id="mp-issue-search" placeholder="Поиск: получатель, заказ, ячейка, штрих-код…" autocomplete="off">
+                <input type="text" id="mp-issue-search" placeholder="Поиск: ФИО, телефон, номер заказа, ячейка, штрих-код…" autocomplete="off">
                 <span id="mp-issue-counter" class="mp-smart-counter"></span>
             </div>
             <div class="mp-smart-row">
@@ -12463,12 +12920,13 @@
             tb.querySelector('#mp-issue-onlycell').checked = false;
             tb.querySelector('#mp-issue-group').checked = false;
             applyIssuanceList();
+            focusIssuanceSearch(true);
         });
 
         tb.querySelector('#mp-issue-search').addEventListener('keydown', (e) => {
             if (e.key !== 'Enter') return;
             e.preventDefault();
-            const first = rows.find(li => !li.classList.contains('mp-row-filtered'));
+            const first = ensureIssuanceRows().find(li => !li.classList.contains('mp-row-filtered'));
             const link = first && first.querySelector('.buttons a[href]');
             if (link) link.click();
         });
@@ -12476,11 +12934,46 @@
         applyIssuanceList();
         refreshIssuanceCellsFromSite();
 
-        if (!isCompactLayout()) {
-            setTimeout(() => {
-                const search = document.getElementById('mp-issue-search');
-                if (search) search.focus({ preventScroll: true });
-            }, 150);
+        // Поле поиска активно с самого начала — в том числе на узких экранах,
+        // где сайт сам фокусирует своё скрытое поле сканирования.
+        focusIssuanceSearch(true);
+        [0, 60, 180, 400, 800, 1400, 2200, 3200].forEach(ms => {
+            setTimeout(() => focusIssuanceSearch(false), ms);
+        });
+        if (!document.__mpIssueFocusRedirect) {
+            document.__mpIssueFocusRedirect = true;
+            document.addEventListener('focusin', (e) => {
+                if (getRoute() !== 'parcel/balance') return;
+                const t = e.target;
+                if (!t || t.id === 'mp-issue-search') return;
+                const hiddenNative = t.id === 'scan-input' ||
+                    (t.closest && t.closest('.box-filter, .mp-native-hidden')) ||
+                    (t.classList && t.classList.contains('mp-native-hidden'));
+                if (!hiddenNative) return;
+                const s = document.getElementById('mp-issue-search');
+                if (!s) return;
+                try { s.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
+            }, true);
+        }
+        // Клик по тексту строки/панели (или закрытие приветственного окна) возвращает
+        // фокус в поиск, но не мешает чекбоксам, полям и открытым модальным окнам.
+        if (!document.__mpIssueClickFocus) {
+            document.__mpIssueClickFocus = true;
+            document.addEventListener('click', (e) => {
+                if (getRoute() !== 'parcel/balance') return;
+                const target = e.target;
+                if (!target || !target.closest) return;
+                const inScope = !!target.closest('#content ul.list, #mp-issue-toolbar, #mp-agreement-accept, #mp-update-welcome-ok');
+                if (!inScope) return;
+                setTimeout(() => {
+                    if (getRoute() !== 'parcel/balance') return;
+                    if (Array.from(document.querySelectorAll('.mp-modal')).some(m => m.style.display === 'block')) return;
+                    const a = document.activeElement;
+                    const isIdle = !a || a === document.body || a === document.documentElement ||
+                        a.id === 'scan-input' || (a.classList && a.classList.contains('mp-native-hidden'));
+                    if (isIdle) focusIssuanceSearch(false);
+                }, 0);
+            }, true);
         }
 
         if (!window.__mpIssueWatch) {
@@ -12511,13 +13004,13 @@
                         const nativeCell = normalizeCellName(readSiteOrderRow(li).cell);
                         if (!nativeCell) return;
                         li.dataset.mpCell = nativeCell;
-                        li.dataset.mpBaseSearch = li.dataset.mpBaseSearch || normSearchText(li.textContent);
-                        li.dataset.mpSearch = li.dataset.mpBaseSearch + ' ' + nativeCell;
+                        rebuildIssuanceSearchIndex(li);
                         ensureOrderCellBadge(li, nativeCell, 'big');
                         nativeCellUpdated = true;
                     });
                 }
-                if (hasNew || nativeCellUpdated) {
+                const siteDataUpdated = enrichPendingIssuanceRows() > 0;
+                if (hasNew || nativeCellUpdated || siteDataUpdated) {
                     ensureIssuanceRows();
                     lastIssuanceRefresh = 0;
                     applyIssuanceList();
@@ -12576,17 +13069,21 @@
                 const cell = cellByNumber.get(num) || '';
                 const barcodes = barcodesByNumber.get(num) || [];
 
-                let baseSearch = li.dataset.mpBaseSearch || '';
+                let extra = li.dataset.mpExtraSearch || '';
                 barcodes.forEach(barcode => {
-                    if (baseSearch.indexOf(barcode) === -1) {
-                        baseSearch += ' ' + normSearchText(barcode);
+                    const val = normSearchText(barcode);
+                    if (val && extra.indexOf(val) === -1) {
+                        extra = extra ? extra + ' ' + val : val;
                     }
                 });
-                li.dataset.mpBaseSearch = baseSearch;
+                if (extra !== (li.dataset.mpExtraSearch || '')) {
+                    li.dataset.mpExtraSearch = extra;
+                    rebuildIssuanceSearchIndex(li);
+                }
 
                 if (!cell) return;
                 li.dataset.mpCell = cell;
-                li.dataset.mpSearch = baseSearch + ' ' + cell;
+                rebuildIssuanceSearchIndex(li);
                 ensureOrderCellBadge(li, cell, 'big');
             });
 
@@ -12603,6 +13100,7 @@
 
         const rows = ensureIssuanceRows();
         if (!rows.length) return;
+        enrichPendingIssuanceRows();
         enhanceMarketplaceRows();
 
         if (Date.now() - lastIssuanceRefresh > getModuleParam('issuanceRefreshMs')) {
@@ -12618,7 +13116,7 @@
         let withCell = 0;
         rows.forEach(li => {
             const cell = li.dataset.mpCell || '';
-            const match = (!q || (li.dataset.mpSearch || '').indexOf(q) !== -1) && (!onlyCell || !!cell);
+            const match = (!q || issuanceRowMatches(li, q)) && (!onlyCell || !!cell);
             li.classList.toggle('mp-row-filtered', !match);
             if (match) visible++;
             if (cell) withCell++;
