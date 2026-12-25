@@ -5860,7 +5860,7 @@
             combinedBtn.title = combinedOn ? 'Снять фиксацию «Габарит+обычная»' : 'Занять обычную ячейку и её габаритную пару (зафиксировать)';
         }
         if (otherShopBtn) {
-            const showOtherShop = otherShopOn || (!!activeAcceptCell && isBulkyCell(activeAcceptCell));
+            const showOtherShop = !!activeAcceptCell && isBulkyCell(activeAcceptCell);
             otherShopBtn.classList.toggle('mp-hidden', !showOtherShop);
             otherShopBtn.hidden = !showOtherShop;
             otherShopBtn.classList.toggle('active', otherShopOn);
