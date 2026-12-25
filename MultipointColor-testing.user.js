@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         MultipointColor v.1 BETA
 // @namespace    http://tampermonkey.net/
-// @version      3.0t4
-// @description  MultipointColor 3.0t4 — тестовая сборка: исправлен поиск в выдаче заказов (по ФИО, телефону, последним цифрам и любому полю заказа, с активным полем ввода сразу при открытии), заменяемая ячейка прямо в списке выдачи (нажмите на ячейку заказа для замены или снятия, быстрое поле ввода номера в окне выбора ячейки), оптимизация быстродействия, центр управления модулями, глубокие настройки функций, коэффициентов и формул расчёта, ускоренная загрузка, автоприём заказов сканером с голосовой озвучкой ячейки, габаритные, крупногабаритные и составные ячейки (5+г), ручное присвоение крупногабаритных и составных ячеек, кнопки «Габарит» и «Габарит+обычная» в приёмке на баланс с переходом к следующей свободной ячейке после приёма, переключение на тестовую ветку в разделе обновлений, тёмная и светлая тема, студия дизайна, новогодний режим, приёмка, выдача, корзина, ячейки, история, касса, пакеты, база получателей, резервная копия, синхронизация через Яндекс Диск и адаптация для телефонов. Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
+// @version      3.1t1
+// @description  MultipointColor 3.1t1 — тестовая сборка: категория «Другой магазин» с собственной иконкой и запоминающимся режимом приёмки (обычные и габаритные ячейки вместо крупногабаритных), ручной выбор любой ячейки для крупногабаритных заказов, поиск в выдаче по любым данным заказа, замена и снятие ячейки прямо в списке выдачи с быстрым вводом номера, центр управления модулями с глубокими настройками функций, коэффициентов и формул расчёта, оптимизация быстродействия, ускоренная загрузка, автоприём заказов сканером с голосовой озвучкой ячейки, габаритные, крупногабаритные и составные ячейки (5+г), кнопки «Габарит» и «Габарит+обычная» в приёмке на баланс, переключение на тестовую ветку в разделе обновлений, тёмная и светлая тема, студия дизайна, новогодний режим, приёмка, выдача, корзина, ячейки, история, касса, пакеты, база получателей, резервная копия, синхронизация через Яндекс Диск и адаптация для телефонов. Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
 // @downloadURL  https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor-testing.user.js
 // @updateURL    https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor-testing.user.js
 // @match        https://operator.multi-point.org/*
@@ -240,7 +240,7 @@
                 return String(GM_info.script.version);
             }
         } catch (e) { /* вне Tampermonkey используем значение ниже */ }
-        return '3.0t4';
+        return '3.1t1';
     })();
     const IS_TEST_BUILD = /t\d+(?:[-.]|$)/i.test(SCRIPT_VERSION) || /-testing$/i.test(SCRIPT_VERSION);
     const UPDATE_FILE_NAME = IS_TEST_BUILD ? 'MultipointColor-testing.user.js' : 'MultipointColor.user.js';
@@ -251,6 +251,19 @@
     const UPDATE_FALLBACK_URL = UPDATE_CHANNEL_URL;
     const UPDATE_SCRIPT_URL = UPDATE_CHANNEL_URL;
     const SCRIPT_CHANGELOG = [
+        {
+            version: '3.1t1',
+            date: '25.12.2026',
+            title: 'Другой магазин и ручной выбор ячейки для крупногабарита',
+            items: [
+                'Добавлена категория «Другой магазин» с собственной иконкой и оформлением: она отображается в списках приёмки, выдачи, инвентаризации и просмотренных, а также в карточках, поиске, кассе и отчётах.',
+                'В панели «Ячейка в работе» появилась кнопка «Другой магазин». Включённый режим запоминается и применяется к заказам: вместо крупногабаритной ячейки используются обычные и габаритные ячейки, включая «Габарит» и «Габарит+обычная». Повторное нажатие выключает режим.',
+                'Принятые в режиме «Другой магазин» заказы сохраняют эту категорию в истории и показывают её иконку в выдаче и остальных списках.',
+                'Для крупногабаритного заказа теперь можно вручную выбрать любую ячейку — обычную, габаритную, составную или крупногабаритную: ручной выбор больше не перезаписывается автоматической крупногабаритной ячейкой.',
+                'В окне замены ячейки крупногабаритного заказа подсказка уточняет, что доступна любая ячейка.',
+                'Версия 3.1t1 — все функции 3.0 сохранены.'
+            ]
+        },
         {
             version: '3.0t4',
             date: '23.12.2026',
@@ -974,6 +987,7 @@
         { key: 'avito', label: 'A', title: 'Авито' },
         { key: 'goldapple', label: 'ЗЯ', title: 'Золотое яблоко' },
         { key: 'aliexpress', label: 'Ali', title: 'AliExpress' },
+        { key: 'othershop', label: 'ДМ', title: 'Другой магазин' },
         { key: 'kg', label: 'КГ', title: 'Крупногабарит' },
         { key: 'other', label: 'МП', title: 'Маркетплейс не определён' }
     ];
@@ -1269,8 +1283,11 @@
         return ts <= (now || Date.now()) - getModuleParam('archiveDays') * 86400000;
     }
 
+    const OTHER_SHOP_MARKETPLACE = 'Другой магазин';
+
     function detectMarketplace(text) {
         const t = String(text || '').toLowerCase();
+        if (/другой\s*магазин|other\s*shop/.test(t)) return OTHER_SHOP_MARKETPLACE;
         if (/wildberries|вайлдберриз|вайлдберрис|(^|[^a-zа-я])(wb|вб)([^a-zа-я]|$)/.test(t)) return 'ВБ';
         if (/ozon|озон/.test(t)) return 'O-н';
         if (/avito|авито/.test(t)) return 'Авито';
@@ -1458,6 +1475,15 @@
                 background: var(--mpc-violet-soft); border-color: var(--mpc-primary-line);
                 color: var(--mpc-violet); box-shadow: inset 0 0 0 1px var(--mpc-primary-line);
             }
+            .mp-acc-btn.mode.othershop.active {
+                background: #e3fbf6; border-color: #99f6e4;
+                color: #0f766e; box-shadow: inset 0 0 0 1px #99f6e4;
+            }
+            html[data-mp-ui-theme="dark"] .mp-acc-btn.mode.othershop.active {
+                background: #123b38; border-color: #1f6f67; color: #7dd3c7;
+            }
+            #mp-accept-placement-row { flex-wrap: wrap; }
+            #mp-accept-placement-row .mp-acc-btn.mode { flex: 1 1 28%; min-height: 38px; }
             #mp-accept-hint { font-size: 11.5px; color: var(--mpc-ink-3); line-height: 1.45; margin-top: 2px; }
             #mp-accept-hint b { color: var(--mpc-ink); }
 
@@ -1481,6 +1507,7 @@
             #content ul.list > li.mp-mp-goldapple { --mp-color: #111111; --mp-soft: rgba(182,212,58,.10); }
             #content ul.list > li.mp-mp-aliexpress { --mp-color: #ff5a5a; --mp-soft: rgba(255,90,90,.07); }
             #content ul.list > li.mp-mp-kg { --mp-color: #8d6e63; --mp-soft: rgba(141,110,99,.07); }
+            #content ul.list > li.mp-mp-othershop { --mp-color: #0d9488; --mp-soft: rgba(13,148,136,.08); }
             #content ul.list > li.mp-mp-other { --mp-color: #94a3b8; --mp-soft: rgba(148,163,184,.06); }
 
             #content ul.list > li.mp-mp-row > .image {
@@ -1508,6 +1535,7 @@
             .mp-mp-badge-goldapple { background-color: #111; color: #b6d43a; font-size: 10.5px; }
             .mp-mp-badge-aliexpress { background-color: #ff5a5a; color: #fff; background-image: linear-gradient(135deg, #ff5a5a, #ff9a3d); font-size: 10.5px; }
             .mp-mp-badge-kg { background-color: #8d6e63; color: #fff; font-size: 12.5px; }
+            .mp-mp-badge-othershop { background-color: #0d9488; color: #fff; font-size: 11.5px; background-image: linear-gradient(135deg, #0f766e, #14b8a6); }
             .mp-mp-badge-other { background-color: #94a3b8; color: #fff; font-size: 10.5px; }
             .mp-strong-value { font-weight: 700; color: var(--mpc-ink); }
             .mp-amount-value {
@@ -3729,9 +3757,17 @@
         return !!name && getItemCellKeys(item).indexOf(name) !== -1;
     }
 
-    // Поставщик «Крупногабарит» — заказ едет в крупногабаритную ячейку
+    // Режим «Другой магазин»: заказы принимаются как обычные/габаритные,
+    // даже если поставщик помечен как «Крупногабарит». Выбор запоминается.
+    const OTHER_SHOP_MODE_KEY = 'mp_other_shop_mode';
+    let otherShopMode = GM.get(OTHER_SHOP_MODE_KEY, false) === true;
+    function isOtherShopModeOn() { return otherShopMode; }
+
+    // Поставщик «Крупногабарит» — заказ едет в крупногабаритную ячейку,
+    // если только включён режим «Другой магазин».
     function isBulkyItem(item) {
         if (!item) return false;
+        if (otherShopMode) return false;
         const text = [item.supplier, item.sender].filter(Boolean).join(' ');
         return /крупногабарит/i.test(text);
     }
@@ -4225,7 +4261,7 @@
         }
 
         return Object.assign({ barcode: String(barcode) }, parsed, {
-            marketplace: parsed.marketplace || 'Другое',
+            marketplace: resolveRowMarketplace(parsed),
             parcelId,
             companyId
         });
@@ -5698,6 +5734,7 @@
                 <div class="mp-acc-placement-row" id="mp-accept-placement-row">
                     <button type="button" id="mp-accept-gabarit" class="mp-acc-btn mode gabarit" aria-pressed="false" title="Выбрать минимальную свободную габаритную ячейку">📦 Габарит</button>
                     <button type="button" id="mp-accept-combined" class="mp-acc-btn mode combined" aria-pressed="false" title="Занять обычную ячейку и её габаритную пару">📦 Габарит+обычная</button>
+                    <button type="button" id="mp-accept-othershop" class="mp-acc-btn mode othershop" aria-pressed="false" title="Считать заказы товарами другого магазина: обычные и габаритные ячейки вместо крупногабаритных">🛍 Другой магазин</button>
                 </div>
                 <button type="button" id="mp-accept-do" class="mp-acc-btn primary">⬇️ Скачать АПП и принять</button>
                 <button type="button" id="mp-accept-clear" class="mp-acc-btn gray">✖ Сбросить ячейку</button>
@@ -5742,6 +5779,8 @@
         if (gabaritBtn) gabaritBtn.onclick = chooseGabaritAcceptCell;
         const combinedBtn = acceptPanel.querySelector('#mp-accept-combined');
         if (combinedBtn) combinedBtn.onclick = chooseCombinedAcceptCell;
+        const otherShopBtn = acceptPanel.querySelector('#mp-accept-othershop');
+        if (otherShopBtn) otherShopBtn.onclick = toggleOtherShopMode;
         acceptPanel.querySelector('#mp-accept-clear').onclick = () => {
             setActiveAcceptCell(null);
         };
@@ -5762,6 +5801,8 @@
         const placementRow = acceptPanel.querySelector('#mp-accept-placement-row');
         const gabaritBtn = acceptPanel.querySelector('#mp-accept-gabarit');
         const combinedBtn = acceptPanel.querySelector('#mp-accept-combined');
+        const otherShopBtn = acceptPanel.querySelector('#mp-accept-othershop');
+        const otherShopOn = !!otherShopMode;
         const combinedActive = parseCombinedCellName(activeAcceptCell);
         const gabaritOn = !!activeAcceptCell && acceptCellMode === 'gabarit';
         const combinedOn = !!activeAcceptCell && acceptCellMode === 'combined';
@@ -5780,6 +5821,13 @@
             combinedBtn.classList.toggle('active', combinedOn);
             combinedBtn.setAttribute('aria-pressed', combinedOn ? 'true' : 'false');
             combinedBtn.title = combinedOn ? 'Снять фиксацию «Габарит+обычная»' : 'Занять обычную ячейку и её габаритную пару (зафиксировать)';
+        }
+        if (otherShopBtn) {
+            otherShopBtn.classList.toggle('active', otherShopOn);
+            otherShopBtn.setAttribute('aria-pressed', otherShopOn ? 'true' : 'false');
+            otherShopBtn.title = otherShopOn
+                ? 'Режим «Другой магазин» включён (запоминается). Нажмите, чтобы выключить'
+                : 'Считать заказы товарами другого магазина: обычные и габаритные ячейки вместо крупногабаритных. Режим запоминается';
         }
 
         if (activeAcceptCell) {
@@ -5816,6 +5864,9 @@
                 hintEl.innerHTML = 'Отметьте места и нажмите «Принять». Ячейка подставится в родную форму.';
             } else {
                 hintEl.innerHTML = 'Нажмите «Принять» — сначала откроется выбор ячейки, затем заказ уйдёт на приём.';
+            }
+            if (otherShopOn) {
+                hintEl.innerHTML += '<br><b>🛍 Другой магазин:</b> заказы принимаются в обычные или габаритные ячейки; режим запомнится до повторного нажатия.';
             }
         }
 
@@ -5960,6 +6011,31 @@
             }
         }
         return findNearestFreeCell();
+    }
+
+    // «Другой магазин»: запоминаемый режим для товаров других магазинов.
+    // Вместо крупногабаритной ячейки используются обычные/габаритные.
+    function toggleOtherShopMode() {
+        otherShopMode = !otherShopMode;
+        GM.set(OTHER_SHOP_MODE_KEY, otherShopMode);
+        marketplaceRenderRev++;
+        if (otherShopMode) {
+            const items = getCheckedItems();
+            if (!hasPinnedAcceptOverride() && (!activeAcceptCell || isBulkyCell(activeAcceptCell))) {
+                const cell = findNearestFreeCell();
+                if (cell) setActiveAcceptCell(cell, { silent: true, auto: true });
+            }
+            if (items.length) autoCellForBatch(items, true);
+        }
+        updateAcceptPanel();
+        const bar = document.getElementById('mp-list-toolbar');
+        if (bar && bar.dataset.mode === 'shipment') applyListFilter('shipment');
+        enhanceMarketplaceRows();
+        if (otherShopMode) {
+            showNotification('🛍 Другой магазин: включён режим обычных и габаритных ячеек (запомнен)', 'ok');
+        } else {
+            showNotification('Режим «Другой магазин» выключен', 'ok');
+        }
     }
 
     // «Габарит+обычная»: берём обычную ячейку из предложения системы
@@ -6116,7 +6192,7 @@
             alignPinnedAcceptCellToRecipient(items);
         }
         if (choice.bulky) {
-            if (!hasPinnedAcceptOverride() && !isBulkyCell(activeAcceptCell)) {
+            if (!manualAcceptCell) {
                 setActiveAcceptCell(choice.cell, { silent: true, auto: true });
             }
         } else if (!manualAcceptCell && choice.cell && choice.cell !== activeAcceptCell) {
@@ -6507,6 +6583,7 @@
         });
     }
 
+    let marketplaceRenderRev = 0;
     const MP_ROW_BADGES = {
         'ВБ': { key: 'wb', label: 'WB', title: 'Wildberries' },
         'O-н': { key: 'ozon', label: 'OZ', title: 'Ozon' },
@@ -6514,22 +6591,46 @@
         'Авито': { key: 'avito', label: 'A', title: 'Авито' },
         'ЗЯ': { key: 'goldapple', label: 'ЗЯ', title: 'Золотое яблоко' },
         'Али': { key: 'aliexpress', label: 'Ali', title: 'AliExpress' },
+        'Другой магазин': { key: 'othershop', label: 'ДМ', title: 'Другой магазин' },
         'КГ': { key: 'kg', label: 'КГ', title: 'Крупногабарит' },
         'Другое': { key: 'other', label: 'МП', title: 'Маркетплейс не определён' }
     };
+
+    function getHistoryMarketplaceByNumber(orderNum) {
+        const target = normOrderNumber(orderNum);
+        if (!target) return '';
+        const list = getHistoryMarketplaceIndex().byNumber.get(target) || [];
+        let best = null;
+        for (const item of list) {
+            if (item && item.marketplace && item.marketplace !== 'Другое' &&
+                (!best || item.acceptedTs > best.acceptedTs)) best = item;
+        }
+        return best ? best.marketplace : '';
+    }
+
+    function resolveRowMarketplace(parsed) {
+        if (!parsed) return 'Другое';
+        const histMp = getHistoryMarketplaceByNumber(parsed.parcelNumber || parsed.supplierNum);
+        if (histMp === OTHER_SHOP_MARKETPLACE) return OTHER_SHOP_MARKETPLACE;
+        if (histMp) return histMp;
+        if (parsed.marketplace === OTHER_SHOP_MARKETPLACE) return OTHER_SHOP_MARKETPLACE;
+        if (otherShopMode && getAcceptanceMode() === 'shipment') return OTHER_SHOP_MARKETPLACE;
+        return parsed.marketplace || 'Другое';
+    }
 
     function enhanceMarketplaceRows() {
         getMarketplaceRows().forEach(li => {
             const existingBadge = li.querySelector('.mp-mp-badge');
             const prevKey = li.dataset.mpMarketplace;
-            if (prevKey && li.dataset.mpEnhanced === '1' && existingBadge && existingBadge.dataset.mp === prevKey) {
+            if (prevKey && li.dataset.mpEnhanced === '1' && li.dataset.mpMpRev === String(marketplaceRenderRev) && existingBadge && existingBadge.dataset.mp === prevKey) {
                 return;
             }
             const parsed = parseItemLines(li);
-            const meta = MP_ROW_BADGES[parsed.marketplace] || MP_ROW_BADGES['Другое'];
+            const resolvedMp = resolveRowMarketplace(parsed);
+            const meta = MP_ROW_BADGES[resolvedMp] || MP_ROW_BADGES['Другое'];
             boldRowValues(li);
 
-            if (li.dataset.mpMarketplace === meta.key && existingBadge && existingBadge.dataset.mp === meta.key) {
+            if (li.dataset.mpMarketplace === meta.key && li.dataset.mpMpRev === String(marketplaceRenderRev) && existingBadge && existingBadge.dataset.mp === meta.key) {
                 li.dataset.mpEnhanced = '1';
                 return;
             }
@@ -6540,6 +6641,7 @@
             li.classList.add('mp-mp-row', 'mp-mp-' + meta.key);
             li.dataset.mpMarketplace = meta.key;
             li.dataset.mpEnhanced = '1';
+            li.dataset.mpMpRev = String(marketplaceRenderRev);
 
             let host = li.querySelector(':scope > .image') || li.querySelector('.image');
             if (!host) {
@@ -6796,7 +6898,7 @@
 
         const barcode = input.getAttribute('data-barcode') || '';
         const parsed = parseItemLines(li);
-        const item = Object.assign({ barcode }, parsed, { marketplace: parsed.marketplace || 'Другое' });
+        const item = Object.assign({ barcode }, parsed, { marketplace: resolveRowMarketplace(parsed) });
 
         const history = GM.get('mp_item_history', {});
         const existing = barcode ? history[barcode] : null;
@@ -7136,6 +7238,12 @@
     }
 
     function getOrderMarketplace() {
+        const hdTop = getHeaderData();
+        const recTop = getOrderRecipient();
+        const historyTop = getHistoryMarketplace(hdTop.nz, recTop && recTop.name);
+        if (historyTop && historyTop.marketplace && historyTop.marketplace !== 'Другое') {
+            return historyTop.marketplace;
+        }
         const form = document.querySelector('#form');
         if (form) {
             const selectors = [
@@ -11599,6 +11707,7 @@
         for (const it of list) {
             const h = it.barcode ? history[it.barcode] : null;
             if (h && !isItemIssued(h) && h.cell) {
+                if (otherShopMode && isBulkyCell(h.cell)) continue;
                 return { cell: normalizeCellName(h.cell), existing: true };
             }
         }
@@ -11626,7 +11735,7 @@
             alignPinnedAcceptCellToRecipient(items);
         }
         if (choice.bulky) {
-            if (!hasPinnedAcceptOverride() && !isBulkyCell(activeAcceptCell)) {
+            if (!manualAcceptCell) {
                 setActiveAcceptCell(choice.cell, { silent: true, auto: true });
             }
         } else if (!manualAcceptCell && choice.cell && choice.cell !== activeAcceptCell) {
@@ -12360,7 +12469,8 @@
         const barcode = cb ? String(cb.getAttribute('data-barcode') || '') : '';
         if (!pid && cb) pid = String(cb.value || '');
 
-        return Object.assign({}, parsed, { pid, cid, barcode });
+        const marketplace = resolveRowMarketplace(parsed);
+        return Object.assign({}, parsed, { pid, cid, barcode, marketplace });
     }
 
     // Ячейки из корзины сайта: addParcel возвращает storages с именами ячеек
@@ -12613,6 +12723,7 @@
         const cell = normalizeCellName(currentCell);
         const rowText = li ? (li.dataset.mpOrderNum || li.dataset.mpParcelNumber || '') : '';
         const orderRef = rowText ? ` № ${rowText}` : '';
+        const bulkyNote = isBulkyCell(cell) ? ' Для крупногабаритного заказа доступна любая ячейка: обычная, габаритная, составная или крупногабаритная.' : '';
         openCellsModal(chosen => {
             if (chosen) assignIssuanceOrderCell(li, chosen);
             else clearIssuanceOrderCell(li);
@@ -12623,8 +12734,8 @@
             returnFocusId: 'mp-issue-search',
             title: cell ? `🗂 Замена ячейки (${cell})` : '🗂 Присвоить ячейку заказу',
             hint: cell
-                ? `Сейчас заказ${orderRef} в ячейке ${cell}. Нажмите на другую ячейку или введите её номер, чтобы заменить.`
-                : `Выберите ячейку для заказа${orderRef}: нажмите на нужную или введите номер.`
+                ? `Сейчас заказ${orderRef} в ячейке ${cell}. Нажмите на другую ячейку или введите её номер, чтобы заменить.${bulkyNote}`
+                : `Выберите ячейку для заказа${orderRef}: нажмите на нужную или введите номер.${bulkyNote}`
         });
     }
 
@@ -12667,6 +12778,13 @@
         const prevActive = !!(prev && !isItemIssued(prev));
         const now = Date.now();
         const info = li.dataset.mpInfo || row.info || (prev && prev.info) || '';
+        const nextMarketplace = otherShopMode
+            ? OTHER_SHOP_MARKETPLACE
+            : (prev && prev.marketplace === OTHER_SHOP_MARKETPLACE
+                ? OTHER_SHOP_MARKETPLACE
+                : (prevActive && prev.marketplace && prev.marketplace !== 'Другое'
+                    ? prev.marketplace
+                    : (row.marketplace || (prev && prev.marketplace) || 'Другое')));
         const item = Object.assign({}, prev || {}, {
             barcode: prev && prev.barcode ? prev.barcode : barcode,
             cell: cellName,
@@ -12674,9 +12792,7 @@
             status: 'принят на хранение',
             acceptedAt: prevActive && prev.acceptedAt ? prev.acceptedAt : new Date().toLocaleString(),
             acceptedTs: prevActive && prev.acceptedTs ? prev.acceptedTs : now,
-            marketplace: prevActive && prev.marketplace && prev.marketplace !== 'Другое'
-                ? prev.marketplace
-                : (row.marketplace || (prev && prev.marketplace) || 'Другое'),
+            marketplace: nextMarketplace,
             parcelNumber: rowNum || (prev && prev.parcelNumber) || '',
             supplierNum: row.supplierNum || rowNum || (prev && prev.supplierNum) || '',
             parcelId: rowPid || (prev && prev.parcelId) || '',
@@ -12704,6 +12820,7 @@
         rebuildOccupiedForCells(occupied, history, affectedCells);
         GM.set('mp_item_history', history);
         saveOccupiedCells(occupied);
+        marketplaceRenderRev++;
 
         li.dataset.mpCell = cellName;
         rebuildIssuanceSearchIndex(li);
@@ -15520,6 +15637,7 @@
             .mp-prev-mp.mp-mp-badge-goldapple, .mp-prev-cart-mp.mp-mp-badge-goldapple { background-color: #111; color: #b6d43a; }
             .mp-prev-mp.mp-mp-badge-aliexpress, .mp-prev-cart-mp.mp-mp-badge-aliexpress { background-color: #ff5a5a; color: #fff; background-image: linear-gradient(135deg, #ff5a5a, #ff9a3d); }
             .mp-prev-mp.mp-mp-badge-kg, .mp-prev-cart-mp.mp-mp-badge-kg { background-color: #8d6e63; color: #fff; }
+            .mp-prev-mp.mp-mp-badge-othershop, .mp-prev-cart-mp.mp-mp-badge-othershop { background-color: #0d9488; color: #fff; background-image: linear-gradient(135deg, #0f766e, #14b8a6); }
             .mp-prev-mp.mp-mp-badge-other, .mp-prev-cart-mp.mp-mp-badge-other { background-color: #94a3b8; color: #fff; }
             .mp-prev-mp.mp-prev-more-ic { background-color: var(--mpc-surface-3); color: var(--mpc-ink); font-size: 14px; }
             .mp-design-small-btn:disabled { opacity: .35; cursor: default; }
