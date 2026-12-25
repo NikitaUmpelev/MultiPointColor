@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         MultipointColor v.1 BETA
 // @namespace    http://tampermonkey.net/
-// @version      3.1t1
-// @description  MultipointColor 3.1t1 — тестовая сборка: категория «Другой магазин» с собственной иконкой и запоминающимся режимом приёмки (обычные и габаритные ячейки вместо крупногабаритных), ручной выбор любой ячейки для крупногабаритных заказов, поиск в выдаче по любым данным заказа, замена и снятие ячейки прямо в списке выдачи с быстрым вводом номера, центр управления модулями с глубокими настройками функций, коэффициентов и формул расчёта, оптимизация быстродействия, ускоренная загрузка, автоприём заказов сканером с голосовой озвучкой ячейки, габаритные, крупногабаритные и составные ячейки (5+г), кнопки «Габарит» и «Габарит+обычная» в приёмке на баланс, переключение на тестовую ветку в разделе обновлений, тёмная и светлая тема, студия дизайна, новогодний режим, приёмка, выдача, корзина, ячейки, история, касса, пакеты, база получателей, резервная копия, синхронизация через Яндекс Диск и адаптация для телефонов. Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
+// @version      3.1t2
+// @description  MultipointColor 3.1t2 — тестовая сборка: категория «Другой магазин» с собственной иконкой и запоминающимся режимом приёмки (только для поставщика «Крупногабарит», обычные и габаритные ячейки вместо крупногабаритных), кнопка «Другой магазин» только при выбранной крупногабаритной ячейке, озвучка крупногабаритной ячейки «N крупногабарит», ручной выбор любой ячейки для крупногабаритных заказов, поиск в выдаче по любым данным заказа, замена и снятие ячейки прямо в списке выдачи с быстрым вводом номера, центр управления модулями с глубокими настройками функций, коэффициентов и формул расчёта, оптимизация быстродействия, ускоренная загрузка, автоприём заказов сканером с голосовой озвучкой ячейки, габаритные, крупногабаритные и составные ячейки (5+г), кнопки «Габарит» и «Габарит+обычная» в приёмке на баланс, переключение на тестовую ветку в разделе обновлений, тёмная и светлая тема, студия дизайна, новогодний режим, приёмка, выдача, корзина, ячейки, история, касса, пакеты, база получателей, резервная копия, синхронизация через Яндекс Диск и адаптация для телефонов. Функции Multi-Point 2.0 сохранены, адаптация под сайт 1.10.2.
 // @downloadURL  https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor-testing.user.js
 // @updateURL    https://raw.githubusercontent.com/NikitaUmpelev/MultiPointColor/main/MultipointColor-testing.user.js
 // @match        https://operator.multi-point.org/*
@@ -240,7 +240,7 @@
                 return String(GM_info.script.version);
             }
         } catch (e) { /* вне Tampermonkey используем значение ниже */ }
-        return '3.1t1';
+        return '3.1t2';
     })();
     const IS_TEST_BUILD = /t\d+(?:[-.]|$)/i.test(SCRIPT_VERSION) || /-testing$/i.test(SCRIPT_VERSION);
     const UPDATE_FILE_NAME = IS_TEST_BUILD ? 'MultipointColor-testing.user.js' : 'MultipointColor.user.js';
@@ -251,6 +251,17 @@
     const UPDATE_FALLBACK_URL = UPDATE_CHANNEL_URL;
     const UPDATE_SCRIPT_URL = UPDATE_CHANNEL_URL;
     const SCRIPT_CHANGELOG = [
+        {
+            version: '3.1t2',
+            date: '25.12.2026',
+            title: 'Другой магазин только для крупногабарита, озвучка крупногабаритной ячейки',
+            items: [
+                'Кнопка «Другой магазин» в панели приёмки теперь показывается только тогда, когда выбрана крупногабаритная ячейка (например, 1кг).',
+                'Режим «Другой магазин» и его категория применяются только к заказам поставщика или отправителя «Крупногабарит» — иконки и категории Wildberries, Ozon, Яндекс Маркета, Авито, Золотого яблока, AliExpress и других поставщиков не меняются.',
+                'Озвучка крупногабаритной ячейки теперь звучит как «1 крупногабарит», а не «1 кг».',
+                'Версия 3.1t2 — все функции 3.1t1 сохранены.'
+            ]
+        },
         {
             version: '3.1t1',
             date: '25.12.2026',
@@ -3765,11 +3776,29 @@
 
     // Поставщик «Крупногабарит» — заказ едет в крупногабаритную ячейку,
     // если только включён режим «Другой магазин».
-    function isBulkyItem(item) {
+    function isBulkySupplier(item) {
         if (!item) return false;
-        if (otherShopMode) return false;
         const text = [item.supplier, item.sender].filter(Boolean).join(' ');
         return /крупногабарит/i.test(text);
+    }
+
+    // Принимать как «Другой магазин» можно только заказы поставщика
+    // «Крупногабарит» и заказы с неопределённым поставщиком/отправителем.
+    function isOtherShopEligible(item) {
+        if (!item) return false;
+        if (isBulkySupplier(item)) return true;
+        const supplier = String(item.supplier || '').trim();
+        const sender = String(item.sender || '').trim();
+        const text = [supplier, sender].filter(Boolean).join(' ');
+        if (!text) return true;
+        if (/не\s*определ[её]н|неизвестн/i.test(text)) return true;
+        const source = sender || supplier;
+        return detectMarketplace(source) === 'Другое';
+    }
+
+    function isBulkyItem(item) {
+        if (!isBulkySupplier(item)) return false;
+        return !otherShopMode;
     }
 
     let gridState = getGridState();
@@ -4260,8 +4289,11 @@
             }
         }
 
+        const acceptedMarketplace = (otherShopMode && isOtherShopEligible(parsed))
+            ? OTHER_SHOP_MARKETPLACE
+            : resolveRowMarketplace(parsed);
         return Object.assign({ barcode: String(barcode) }, parsed, {
-            marketplace: resolveRowMarketplace(parsed),
+            marketplace: acceptedMarketplace,
             parcelId,
             companyId
         });
@@ -4304,10 +4336,15 @@
             if (prev && !isItemIssued(prev) && prev.cell) {
                 getItemCellKeys(prev).forEach(key => bumpCell(occupied, key, -1, item));
             }
+            let storedInfo = item.info || '';
+            if (item.marketplace === OTHER_SHOP_MARKETPLACE) {
+                storedInfo = storedInfo.replace(/(Отправитель\s*:\s*)[^<]*(?=<br|$)/i, '$1' + OTHER_SHOP_MARKETPLACE);
+                storedInfo = storedInfo.replace(/крупногабарит/gi, OTHER_SHOP_MARKETPLACE);
+            }
             const nextHistory = {
                 barcode: item.barcode,
                 cell: cellName,
-                info: item.info || '',
+                info: storedInfo,
                 status: 'принят на хранение',
                 acceptedAt: new Date().toLocaleString(),
                 acceptedTs: now,
@@ -5823,11 +5860,14 @@
             combinedBtn.title = combinedOn ? 'Снять фиксацию «Габарит+обычная»' : 'Занять обычную ячейку и её габаритную пару (зафиксировать)';
         }
         if (otherShopBtn) {
+            const showOtherShop = otherShopOn || (!!activeAcceptCell && isBulkyCell(activeAcceptCell));
+            otherShopBtn.classList.toggle('mp-hidden', !showOtherShop);
+            otherShopBtn.hidden = !showOtherShop;
             otherShopBtn.classList.toggle('active', otherShopOn);
             otherShopBtn.setAttribute('aria-pressed', otherShopOn ? 'true' : 'false');
             otherShopBtn.title = otherShopOn
                 ? 'Режим «Другой магазин» включён (запоминается). Нажмите, чтобы выключить'
-                : 'Считать заказы товарами другого магазина: обычные и габаритные ячейки вместо крупногабаритных. Режим запоминается';
+                : 'Для заказов поставщика «Крупногабарит» использовать обычные и габаритные ячейки вместо крупногабаритных. Режим запоминается';
         }
 
         if (activeAcceptCell) {
@@ -5866,7 +5906,7 @@
                 hintEl.innerHTML = 'Нажмите «Принять» — сначала откроется выбор ячейки, затем заказ уйдёт на приём.';
             }
             if (otherShopOn) {
-                hintEl.innerHTML += '<br><b>🛍 Другой магазин:</b> заказы принимаются в обычные или габаритные ячейки; режим запомнится до повторного нажатия.';
+                hintEl.innerHTML += '<br><b>🛍 Другой магазин:</b> режим зафиксирован — заказы поставщика «Крупногабарит» принимаются в обычные или габаритные ячейки. Категория «Другой магазин» сохранится только после приёмки.';
             }
         }
 
@@ -6016,9 +6056,9 @@
     // «Другой магазин»: запоминаемый режим для товаров других магазинов.
     // Вместо крупногабаритной ячейки используются обычные/габаритные.
     function toggleOtherShopMode() {
+        if (!otherShopMode && !isBulkyCell(activeAcceptCell)) return;
         otherShopMode = !otherShopMode;
         GM.set(OTHER_SHOP_MODE_KEY, otherShopMode);
-        marketplaceRenderRev++;
         if (otherShopMode) {
             const items = getCheckedItems();
             if (!hasPinnedAcceptOverride() && (!activeAcceptCell || isBulkyCell(activeAcceptCell))) {
@@ -6028,9 +6068,6 @@
             if (items.length) autoCellForBatch(items, true);
         }
         updateAcceptPanel();
-        const bar = document.getElementById('mp-list-toolbar');
-        if (bar && bar.dataset.mode === 'shipment') applyListFilter('shipment');
-        enhanceMarketplaceRows();
         if (otherShopMode) {
             showNotification('🛍 Другой магазин: включён режим обычных и габаритных ячеек (запомнен)', 'ok');
         } else {
@@ -6257,6 +6294,10 @@
         if (isGabCell(s)) {
             const gab = s.match(/^(\d+)г$/i);
             if (gab) return `${gab[1]} габарит`;
+        }
+        if (isBulkyCell(s)) {
+            const kg = s.match(/^(\d+)кг$/i);
+            if (kg) return `${kg[1]} крупногабарит`;
         }
         return s.replace(/^(\d+)\s*([а-яёa-z]+)$/i, '$1 $2');
     }
@@ -6614,14 +6655,78 @@
         if (histMp === OTHER_SHOP_MARKETPLACE) return OTHER_SHOP_MARKETPLACE;
         if (histMp) return histMp;
         if (parsed.marketplace === OTHER_SHOP_MARKETPLACE) return OTHER_SHOP_MARKETPLACE;
-        if (otherShopMode && getAcceptanceMode() === 'shipment') return OTHER_SHOP_MARKETPLACE;
         return parsed.marketplace || 'Другое';
+    }
+
+    function replaceBulkyTextInElement(root) {
+        if (!root) return false;
+        const skip = '.mp-mp-badge, .mp-cart-mp, .mp-issue-cell-big, .mp-issue-cell, .buttons, #mp-order-panel, #mp-cart-ui, #mp-menu-wrap, .mp-modal, #mp-today-stats, #mp-list-toolbar, #mp-issue-toolbar, #mp-inv-toolbar, script, style, textarea, input';
+        const nodes = [];
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+            acceptNode(node) {
+                const p = node.parentElement;
+                if (!p || p.closest(skip)) return NodeFilter.FILTER_REJECT;
+                return String(node.nodeValue || '').trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+            }
+        });
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        let changed = false;
+        nodes.forEach(node => {
+            const p = node.parentElement;
+            if (!p) return;
+            const raw = String(node.nodeValue || '');
+            const val = raw.trim();
+            if (!val || val === OTHER_SHOP_MARKETPLACE) return;
+            if (/^Отправитель\s*:\s*$/i.test(val)) return;
+            const block = p.closest('div, p, td, th, li') || p;
+            const blockText = (block.textContent || '').replace(/\s+/g, ' ').trim();
+            const labelCount = (blockText.match(/[А-ЯЁA-Za-zа-яё ]{2,25}:/g) || []).length;
+            let isSenderField = /^Отправитель\s*:/i.test(blockText) && labelCount <= 1;
+            if (!isSenderField) {
+                let sib = node.previousSibling;
+                let el = p;
+                for (let i = 0; i < 3 && !sib && el; i++) {
+                    sib = el.previousSibling;
+                    el = el.parentElement;
+                }
+                if (sib && /^Отправитель\s*:/i.test(String(sib.textContent || '').trim())) isSenderField = true;
+            }
+            if (!isSenderField) return;
+            const lead = raw.match(/^\s*/)[0];
+            const tail = raw.match(/\s*$/)[0];
+            let next;
+            if (/^Отправитель\s*:/i.test(val)) {
+                next = val.replace(/^(Отправитель\s*:\s*).*$/i, '$1' + OTHER_SHOP_MARKETPLACE);
+            } else {
+                next = lead + OTHER_SHOP_MARKETPLACE + tail;
+            }
+            if (next !== raw) {
+                node.nodeValue = next;
+                changed = true;
+            }
+        });
+        return changed;
+    }
+
+    function localizeOtherShopRow(li) {
+        if (!li) return false;
+        const changed = replaceBulkyTextInElement(li);
+        if (!changed) return false;
+        li.dataset.mpSender = OTHER_SHOP_MARKETPLACE;
+        if (li.dataset.mpBaseSearch) {
+            li.dataset.mpBaseSearch = li.dataset.mpBaseSearch
+                .replace(/крупногабарит/g, normSearchText(OTHER_SHOP_MARKETPLACE))
+                .replace(/поставщик\s+не\s+определ[её]н/g, normSearchText(OTHER_SHOP_MARKETPLACE));
+        }
+        if (li.classList.contains('mp-issue-row')) rebuildIssuanceSearchIndex(li);
+        return true;
     }
 
     function enhanceMarketplaceRows() {
         getMarketplaceRows().forEach(li => {
             const existingBadge = li.querySelector('.mp-mp-badge');
             const prevKey = li.dataset.mpMarketplace;
+            if (prevKey === 'othershop') localizeOtherShopRow(li);
             if (prevKey && li.dataset.mpEnhanced === '1' && li.dataset.mpMpRev === String(marketplaceRenderRev) && existingBadge && existingBadge.dataset.mp === prevKey) {
                 return;
             }
@@ -6631,6 +6736,7 @@
             boldRowValues(li);
 
             if (li.dataset.mpMarketplace === meta.key && li.dataset.mpMpRev === String(marketplaceRenderRev) && existingBadge && existingBadge.dataset.mp === meta.key) {
+                if (meta.key === 'othershop') localizeOtherShopRow(li);
                 li.dataset.mpEnhanced = '1';
                 return;
             }
@@ -6659,11 +6765,13 @@
             badge.dataset.mp = meta.key;
             badge.dataset.label = meta.label;
             badge.textContent = '';
-            badge.title = parsed.sender && parsed.sender !== meta.title
-                ? `${meta.title}: ${parsed.sender}`
+            const badgeSender = meta.key === 'othershop' ? OTHER_SHOP_MARKETPLACE : parsed.sender;
+            badge.title = badgeSender && badgeSender !== meta.title
+                ? `${meta.title}: ${badgeSender}`
                 : meta.title;
             badge.setAttribute('role', 'img');
             badge.setAttribute('aria-label', meta.title);
+            if (meta.key === 'othershop') localizeOtherShopRow(li);
         });
     }
 
@@ -7275,8 +7383,21 @@
         return detectMarketplace(getNativeOrderPageText());
     }
 
+    function localizeOrderPageOtherShop() {
+        if (getRoute() !== 'parcel/balance/update') return false;
+        const content = document.getElementById('content');
+        if (!content) return false;
+        const hd = getHeaderData();
+        const rec = getOrderRecipient();
+        const hi = getHistoryMarketplace(hd.nz, rec && rec.name);
+        if (!hi || hi.marketplace !== OTHER_SHOP_MARKETPLACE) return false;
+        return replaceBulkyTextInElement(content);
+    }
+
     function getMpShortText() {
-        return getOrderMarketplace();
+        const mp = getOrderMarketplace();
+        if (mp === OTHER_SHOP_MARKETPLACE) localizeOrderPageOtherShop();
+        return mp;
     }
 
     function getKgWeight() {
@@ -8972,6 +9093,8 @@
 
         updateOrderStatus();
         updateCashButtons();
+        localizeOrderPageOtherShop();
+        [50, 300, 900].forEach(ms => setTimeout(localizeOrderPageOtherShop, ms));
 
         document.addEventListener('change', (e) => {
             if (e.target && e.target.name === 'payment_method') {
@@ -11481,7 +11604,8 @@
         const marketplace = (item.marketplace && item.marketplace !== 'Другое')
             ? item.marketplace
             : detectMarketplace(sender + ' ' + lines.join(' '));
-        const value = { name, phone, sender, sum, sumRaw, marketplace, parcelNumber };
+        const displaySender = marketplace === OTHER_SHOP_MARKETPLACE ? OTHER_SHOP_MARKETPLACE : sender;
+        const value = { name, phone, sender: displaySender, sum, sumRaw, marketplace, parcelNumber };
         // Кэш делаем неперечисляемым: он не попадёт в JSON при сохранении истории в GM.
         try {
             Object.defineProperty(item, '__mpParsedInfoCache', {
@@ -12777,14 +12901,18 @@
         const prev = history[key] || null;
         const prevActive = !!(prev && !isItemIssued(prev));
         const now = Date.now();
-        const info = li.dataset.mpInfo || row.info || (prev && prev.info) || '';
-        const nextMarketplace = otherShopMode
+        let info = li.dataset.mpInfo || row.info || (prev && prev.info) || '';
+        const nextMarketplace = (otherShopMode && isOtherShopEligible(row))
             ? OTHER_SHOP_MARKETPLACE
             : (prev && prev.marketplace === OTHER_SHOP_MARKETPLACE
                 ? OTHER_SHOP_MARKETPLACE
                 : (prevActive && prev.marketplace && prev.marketplace !== 'Другое'
                     ? prev.marketplace
                     : (row.marketplace || (prev && prev.marketplace) || 'Другое')));
+        if (nextMarketplace === OTHER_SHOP_MARKETPLACE) {
+            info = info.replace(/(Отправитель\s*:\s*)[^<]*(?=<br|$)/i, '$1' + OTHER_SHOP_MARKETPLACE);
+            info = info.replace(/крупногабарит/gi, OTHER_SHOP_MARKETPLACE);
+        }
         const item = Object.assign({}, prev || {}, {
             barcode: prev && prev.barcode ? prev.barcode : barcode,
             cell: cellName,
@@ -12799,8 +12927,12 @@
             companyId: rowCid || (prev && prev.companyId) || '',
             recipient: row.recipient || li.dataset.mpRecipient || (prev && prev.recipient) || '',
             phone: row.phone || li.dataset.mpPhone || (prev && prev.phone) || '',
-            sender: row.sender || li.dataset.mpSender || (prev && prev.sender) || '',
-            supplier: row.supplier || li.dataset.mpSupplier || (prev && prev.supplier) || '',
+            sender: nextMarketplace === OTHER_SHOP_MARKETPLACE
+                ? OTHER_SHOP_MARKETPLACE
+                : (row.sender || li.dataset.mpSender || (prev && prev.sender) || ''),
+            supplier: nextMarketplace === OTHER_SHOP_MARKETPLACE
+                ? String(row.supplier || li.dataset.mpSupplier || (prev && prev.supplier) || '').replace(/крупногабарит/gi, OTHER_SHOP_MARKETPLACE)
+                : (row.supplier || li.dataset.mpSupplier || (prev && prev.supplier) || ''),
             sumRaw: row.sumRaw || li.dataset.mpSumRaw || (prev && prev.sumRaw) || '',
             issuedAt: null,
             issuedTs: null,
